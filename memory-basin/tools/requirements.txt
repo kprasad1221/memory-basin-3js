@@ -1,0 +1,5 @@
+numpy>=1.26
+Pillow>=10
+moderngl>=5.10
+glcontext>=3
+scipy>=1.11

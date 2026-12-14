@@ -1,0 +1,311 @@
+// Art-directed display values for the observatory. Optical mixing uses
+// linearized colour. The history texture stores separate phases, never a beat oscillator.
+import {water} from './water.mjs';
+export const lib=`
+#define TAU 6.28318530718
+uniform float uTime;
+uniform vec4 uVoice,uTouch,uDrive;
+uniform sampler2D uHistory;
+float sat(float x){return clamp(x,0.,1.);}
+float sq(float x){return x*x;}
+float bell(float x){return exp(-x*x);}
+float hash(vec2 p){
+  vec3 p3=fract(p.xyx*vec3(.1031,.1030,.0973));
+  p3+=dot(p3,p3.yzx+33.33);
+  return fract((p3.x+p3.y)*p3.z);
+}
+float noise2(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float strata(vec2 p){
+  mat2 r=mat2(1.64,1.21,-1.21,1.64);
+  float s=.5*noise2(p);p=r*p+4.1;
+  s+=.25*noise2(p);p=r*p-21.6;
+  s+=.14*noise2(p);p=r*p+11.8;
+  return s+.08*noise2(p)+.03*noise2(r*p);
+}
+vec4 history(float lane,float pos){
+  return texture2D(uHistory,vec2((.5+127.*sat(pos))/128.,(.5+lane)/4.));
+}
+const vec3 honey=vec3(1.,.64,.253),ice=vec3(.25,.92,1.),moon=vec3(.66,.85,1.);
+vec3 soft(vec3 c){
+  vec3 hot=max(c-.8,vec3(0));
+  return clamp(min(c,vec3(.8))+hot/(1.+4.6*hot),0.,1.);
+}
+float starfield(vec2 uv,float n){
+  vec2 p=uv*n;float h=hash(floor(p));
+  float r=length(fract(p)-.5);
+  return smoothstep(.959,.996,h)*(.39*bell(r*6.)+.95*bell(r*21.));
+}
+vec3 galaxy(vec3 ray){
+  vec2 q=vec2(atan(ray.x,-ray.z),asin(clamp(ray.y,-1.,1.)));
+  float sky=strata(q*vec2(2.9,6.)+1.);
+  float veil=bell((ray.y-.31+.11*sin(q.x*2.)+.18*(sky-.5))*5.);
+  vec3 col=mix(vec3(.009,.021,.061),vec3(.023,.117,.223),sky*sky+.15*veil);
+  col+=vec3(.086,.13,.231)*veil*pow(strata(q*vec2(7.,14.)),2.);
+  col+=vec3(.062,.095,.13)*exp(-11.*abs(ray.y));
+  col+=moon*(starfield(q,49.)+.66*starfield(q,111.)+.33*starfield(q,174.));
+  return col;
+}
+`;
+export const skyV=`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+export const skyF=lib+`varying vec3 vP;void main(){gl_FragColor=vec4(galaxy(normalize(vP-cameraPosition)),1.);}`;
+export const cutV=`
+attribute vec4 carving;
+varying vec4 vCode; varying vec3 vP,vN;
+void main(){vCode=carving;vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+`;
+export const cutF=lib+`
+varying vec4 vCode; varying vec3 vP,vN;
+void main(){
+  vec3 p=vP,V=normalize(cameraPosition-p);
+  vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;
+  float id=vCode.x,l=vCode.y,u=vCode.z,v=vCode.w,r=length(p.xz);
+  vec4 h=history(l,u);
+  vec3 L=normalize(vec3(0.,6.,0.)-p),B=normalize(vec3(-3.,4.,2.)-p);
+  float key=sat(dot(N,L)),rim=pow(1.-sat(dot(N,V)),3.);
+  float spec=pow(sat(dot(N,normalize(V+L))),67.);
+  vec3 R=reflect(-V,N);
+  float cut=bell((R.y-.44)*6.)+.6*bell((R.y+.12)*11.)+.3*bell((R.y-.8)*9.);
+  float a=atan(p.x,-p.z);
+  float lamp=floor(a*18./TAU);
+  float oil=(cos((lamp+.5)*TAU/18.)<-.94 || mod(lamp,3.)<.5)?0.:exp(-2.4*length(vec3((fract(a*18./TAU)-.5)*3.13,p.y-.85,r-8.96)));
+  float pool=exp(-abs(p.y)*.65)*(.59+.41*sin(r*4.+a*2.+uTime*.43));
+  float strength=uVoice.x+.52*uTouch.x;
+  float sky=.81+.28*uVoice.z+.21*uTouch.w;
+  vec2 map=p.xz+vec2(p.y*.41,p.y*.87);
+  float grain=noise2(map*288.);
+  vec3 col;
+  if(id<.5||id>8.5){
+    float layer=strata(map*1.6+u*.39);
+    float vein=bell((strata(map*4.+layer*3.22)-.56)*38.);
+    vec3 rock=mix(vec3(.022,.047,.066),vec3(.176,.271,.299),layer*.98+.065*grain);
+    rock+=vec3(.044,.042,.032)*vein+.038*(grain-.45)+.029*(u-.5);
+    if(id>8.5)rock*=.54;
+    float occl=smoothstep(.1,.61,abs(r-10.8))*.29+.71;
+    col=rock*(.26+sky*(.68*key+.28*dot(N,B)))*occl;
+    col+=moon*spec*(.36+.42*grain)+vec3(.12,.22,.31)*(rim*.38+cut*.14);
+    col+=honey*oil*(.39+key*.23)+ice*pool*(.02+.067*strength);
+    if(p.y<.172&&p.y>.028&&r<9.) {
+      float w=history(sin(a)<0.?(abs(sin(a))>.65?0.:1.):(abs(sin(a))>.65?3.:2.),(9.02-r)/4.68).r;
+      col+=honey*(.19*w+.104*uTouch.y);
+    }
+    if(r>10.8)col*=.59;
+  }else if(id<2.5||id>7.5){
+    float patina=strata(map*8.);
+    vec3 metal=mix(vec3(.16,.068,.027),vec3(.85,.56,.26),.45*patina+.31*key+.23*grain);
+    if(id>1.5&&id<2.5)metal=vec3(.12,.36,.4);
+    col=metal*(.38+.63*cut+.70*spec+.23*rim+.17*strength)+moon*(.18*cut+.56*spec+.055*rim);
+    col+=honey*.44*oil;
+  }else if(id<3.5){
+    float edge=1.-abs(v);
+    vec2 q=vec2(u*7.,v*1.37)+vec2(4.3*l,a*.62);
+    float n=strata(q*.77+strata(q*1.16+.024*uTime)*1.04);
+    float vein=bell((n-.55)*32.);
+    float w=starfield(q,.9)+.52*starfield(q,4.7);
+    vec3 glass=mix(vec3(.031,.082,.242),vec3(.049,.52,.62),smoothstep(.18,.79,n));
+    glass=mix(glass,vec3(.59,.73,.99),.7*smoothstep(.53,.92,n)+.10*vein);
+    float note=uVoice.z*.55+.7*uTouch.w+history(l,1.-u).b*.43;
+    col=glass*(.79+.14*edge+.51*note)+w*moon+honey*.21*vein;
+    col+=vec3(.12,.42,.43)*bell((u-.38)*3.)*note+moon*.16*bell(edge*17.);
+    col+=vec3(.58,.66,.99)*.39*pow(1.-u,4.);
+  }else if(id<4.5){
+    float sun=h.r+.96*uTouch.y*bell((u-uDrive.z)*4.);
+    col=vec3(.48,.35,.172)*(.76+.36*grain)+vec3(1.,.85,.48)*(.16*cut+.47*spec);
+    col+=(honey*1.25+vec3(.16,.18,.21))*sun*v+honey*.205*uVoice.x;
+  }else if(id<5.5){
+    float arc=h.g+uTouch.z*(.12+bell((u-uDrive.w)*5.));
+    col=mix(vec3(.235,.47,.52),vec3(.84,.967,.99),.23+.43*rim+.29*cut);
+    col*=v*(.93+.19*key+.19*uVoice.w);
+    col+=vec3(.65,1.,1.)*arc+moon*.38*spec;
+  }else if(id<6.5){
+    col=mix(vec3(.34,.16,.055),vec3(.94,.719,.39),.65*cut+.48*key+.17*grain);
+    col+=vec3(.84,.54,.25)*(.85*h.b+.61*uTouch.w)+vec3(.32,.26,.19)*spec;
+  }else col=vec3(1.4,1.09,.69)+moon*.11*uVoice.z;
+  float dist=length(cameraPosition-p);
+  col=mix(col,vec3(.052,.125,.196),.43*smoothstep(8.,27.,dist));
+  col*=.73+.25*smoothstep(-7.,6.,p.x);
+  if(id<.5||id>8.5){
+    col*=.69+.31*smoothstep(.22,2.38,distance(p.xz,vec2(0.,7.34)));
+    col+=vec3(.017,.038,.049)*bell((p.y-1.5)*.52)*(.36+.66*grain);
+  }
+  col+=vec3(.14,.21,.25)*bell(length(p.xz)*.41)*(.65+.34*sky);
+  gl_FragColor=vec4(soft(col),1.);
+}
+`;
+export const poolV=lib+water+`
+varying vec3 vP; varying vec2 slope;
+void main(){
+  vec2 q=position.xz;
+  float amp=.58+.47*uVoice.y+.46*uTouch.x;
+  vec4 waves=waterWaveD(q,uTime,vec2(.92,.39),1.52,.013,1.36,.01)
+            +waterWaveD(q,uTime,vec2(-.53,.98),.78,.007,1.36,.01);
+  float d=length(q);
+  float h=history(0.,d/11.).a;
+  vP=vec3(q.x,amp*waves.x+.039*h,q.y);
+  slope=waves.yz*amp;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);
+}`;
+export const poolF=lib+water+`
+uniform mat4 uMirror; uniform sampler2D uReflection;
+varying vec3 vP; varying vec2 slope;
+void main(){
+  vec2 p=vP.xz;
+  float t=uTime,d=length(p),a=atan(p.x,-p.y);
+  float px=max(length(fwidth(p)),.001);
+  vec4 ripple=waterWaveD(p,t,vec2(-.62,.31),.37,.0031,1.36,px)+waterWaveD(p,t,vec2(.21,.93),.18,.0012,1.36,px);
+  float swell=history(1.,sat(d/8.)).a;
+  vec2 G=slope+ripple.yz+.068*(vec2(noise2(p*7.+t*.46),noise2(p*6.9-.43*t))-.5);
+  G+=p/max(d,.01)*(.047+.098*swell)*sin(9.*d-t*3.14);
+  vec3 N=normalize(vec3(-G.x,1.,-G.y));
+  vec3 V=normalize(cameraPosition-vP);
+  float F=fresnelDielectric(dot(N,V),1.,1.333);
+  vec3 T=refract(-V,N,1./1.333);
+  float path=1.36/max(.14,-T.y);
+  vec2 bed=p+T.xz*path;
+  vec3 trans=beerTransmittance(vec3(1.84,.59,.36),path);
+  float vein=strata(bed*1.52+vec2(.028,-.032)*t);
+  float lines=bell((vein-.516)*54.);
+  vec3 col=mix(vec3(.015,.046,.087),vec3(.039,.26,.28),vein*vein*1.7);
+  col+=ice*lines*(.7+.21*uVoice.x);
+  col=sqrt(col*col*trans+vec3(.001,.022,.034)*(1.-trans));
+  vec4 mp=uMirror*vec4(vP,1.);
+  vec2 uv=.5+.5*mp.xy/mp.w;
+  uv+=G*vec2(.129,.173);
+  vec3 refl=texture2D(uReflection,clamp(uv,.002,.998)).rgb;
+  col=sqrt(mix(col*col,refl*refl,min(.89,F*.91+.12)));
+  float contact=distance(vec2(0.,7.34),p);
+  col*=.39+.61*smoothstep(.91,2.36,contact);
+  float root=bell((d-3.64+G.x*.5)*6.9);
+  float front=history(1.,d*.103).a;
+  float edge=bell((d-3.72+.053*sin(a*13.+t))*19.);
+  float jet=bell((d-3.55)*2.4)*pow(sat(cos(a*8.+3.14159)),9.);
+  float gold=history(sin(a)<0.?1.:2.,sat((9.-d)/5.6)).r;
+  col+=ice*((root*.29+edge*.16)*(1.38*front+1.54*uTouch.x)+.56*jet*(.44+uVoice.w));
+  col+=ice*.19*bell((d-4.83)*5.)*swell+honey*gold*.25*bell((d-4.3)*4.);
+  col+=vec3(.13,.19,.23)*bell(p.x*.98)*(.39+.6*vein);
+  gl_FragColor=vec4(soft(col),1.);
+}`;
+
+// Signed pressure, stain, and current are separate from the thin-film bands.
+// The art at the bottom is only revealed when the four medallions unfold.
+export const bowlF=lib+water+`
+varying vec4 vCoat;
+varying vec2 vDisk;
+varying float vGain;
+varying vec3 vLocal;
+uniform sampler2D uField,uInk,uBell;
+uniform vec4 uMusic,uLand[4],uLights[4],uTide;
+uniform float uMemory,uHover,uPower;
+uniform vec2 uCursor;
+uniform vec3 uEye;
+float relief(vec2 uv){
+  vec4 f=texture2D(uField,uv),i=texture2D(uInk,uv);
+  return (f.r-.502)*.24+f.g*.012+i.r*.053+uMemory*(f.b*.033+.03*i.b+.009*i.a);
+}
+float filament(float x,float w){return 1.-smoothstep(w,w+max(.00028,fwidth(x)*.82),abs(x));}
+vec3 band(float d,float w,float k){
+  float u=d/w;
+  float line=filament(d,.00135);
+  float facing=smoothstep(-.07,.25,u);
+  float fringe=bell((u-.34)*5.8);
+  vec3 shell=mix(vec3(.015,.35,.364),vec3(.415,.179,.35),.26+.24*sin(k+u*4.));
+  vec3 col=bell((u-.47)*1.72)*(shell*1.23+fringe*vec3(.39,.174,.188)+facing*ice*.078);
+  col+=vec3(1.,.712,.335)*(.36*bell(d*104.)+.84*line);
+  return col;
+}
+void main(){
+  vec3 V=normalize(uEye-vLocal);
+  float f=vCoat.a;
+  vec2 disk=vDisk;
+  float r=length(disk),a=atan(disk.y,disk.x);
+  float lt=uTime;
+  if(f<-.001){
+    vec3 n=normalize(cross(dFdx(vLocal),dFdy(vLocal)));
+    vec3 refl=reflect(-V,n);
+    float gr=strata(vec2(a*24.,vLocal.y*12.)+sin(vLocal.y*96.+a*21.));
+    float cut=bell((refl.y-.19)*8.)+.55*bell((refl.y-.7)*7.);
+    float light=bell((vLocal.x+.63)*4.)+.33*bell((vLocal.x-.71)*6.);
+    vec3 metal=vCoat.rgb*(.56+.59*gr)+mix(vec3(.01,.053,.075),vec3(.11,.373,.46),gr*gr);
+    metal+=vec3(.51,.37,.23)*cut*(.41+.6*light)+ice*.12*pow(sat(cos(a*80.)),4.);
+    metal+=honey*.25*light*(.17+cut)+vec3(.46,.64,.84)*.16*sat(n.y);
+    gl_FragColor=vec4(soft(metal),1.);return;
+  }
+  vec2 uv=.5+.5*disk,d=vec2(.0068,0.);
+  vec4 stain=texture2D(uInk,uv);
+  vec2 grad=vec2(relief(uv+d)-relief(uv-d),relief(uv+d.yx)-relief(uv-d.yx))*33.;
+  vec4 wave=waterWaveD(vLocal.xz,lt*.47,vec2(.82,-.64),.54,.0025,.17,.003)
+      +waterWaveD(vLocal.xz,lt*.51,vec2(.31,.94),.22,.00085,.17,.003);
+  vec3 N=normalize(vec3(-grad.x-wave.y,1.,-grad.y-wave.z));
+  vec3 R=reflect(-V,N);
+  float F=fresnelDielectric(dot(N,V),1.,1.333);
+  float path=.143/max(.1,-refract(-V,N,1./1.333).y);
+  vec3 trans=beerTransmittance(vec3(2.6,.91,.23),path);
+  vec2 q=disk+grad*(.103+uMusic.x*.08)+wave.yz*.29;
+  float s=length(q),ang=atan(q.y,q.x);
+  float flow=uDrive.y;
+  float opal=sin(ang*5.+s*18.-flow*1.3)+.62*sin(ang*9.-s*11.+flow*.81);
+  float ripple=history(1.,s*.39).a;
+  float b=s+.009*s*opal+.013*pow(s,3.)*sin(ang*18.+s*7.)+.023*ripple*s;
+  float note=(uMusic.x*.43+uMusic.y*.59+uDrive.x*.51);
+  b+=s*(sin(ang*7.+uVoice.w*3.)*.011*note+.013*uVoice.y*sin(s*18.-lt*4.));
+  vec3 deep=vec3(.009,.04,.078)+vec3(.014,.063,.092)*strata(q*9.);
+  vec3 col=deep;
+  float phase=ang*2.+opal;
+  col+=band(b-.055,.014,phase)*.58;
+  col+=band(b-.128,.028,phase+1.)*.75;
+  col+=band(b-.243-.014*uMusic.x,.046,phase)*.91;
+  col+=band(b-.409-.03*uVoice.y,.067,phase+.7);
+  col+=band(b-.614-.023*note,.079,phase+2.)*.93;
+  col+=band(b-.825-.022*uVoice.y,.088,phase+1.3)*.91;
+  float cell=sin(ang*49.+.67*sin(ang*9.+s*8.)+s*2.3);
+  float links=filament(cell-.944*sin(s*17.+.27*opal),.038);
+  col+=vec3(.35,.213,.084)*links*smoothstep(.23,.78,s)*(.65+.34*sin(ang*3.+1.));
+  float glint=pow(sat(cos(ang+2.29+.21*sin(s*13.+flow))),49.);
+  float caustic=bell((s-.864)*22.)*(.43+uTide.x+.26*uMusic.z);
+  col+=ice*(.11*caustic+.27*ripple*bell((s-.88)*32.))*uPower;
+  col+=vec3(.72,.99,.96)*(stain.g*.28+.07*stain.a*uMemory);
+  col+=vec3(1.,.81,.6)*glint*(.21+.83*col.g);
+  vec3 bellmetal=texture2D(uBell,clamp(.5+q*vec2(.5,-.5),.003,.997)).rgb;
+  vec3 petals=vec3(.54,.42,.25)*bell(5.*(abs(cos(ang*6.))-.53-s*.23));
+  col=mix(col,bellmetal*.88+petals*.46,clamp(f,0.,1.));
+  vec3 env=galaxy(R)+vec3(.13,.29,.34)*sat(R.y);
+  float window=bell((R.y-.86)*6.)*bell((R.x-.19)*3.25);
+  env+=vec3(.84,.9,.98)*window*(.06+1.34*smoothstep(.51,.56,strata(R.xz*11.)));
+  float flash=pow(sat(dot(R,normalize(vec3(-.31,.49,-.83)))),112.);
+  col=sqrt(mix(col*col*trans,env*env,min(.67,F*.73+.045+.067*uMusic.x)));
+  col+=vec3(1.,.84,.61)*flash*(.29+.6*glint)+moon*.115*window;
+  col+=vCoat.rgb*.73;
+  for(int i=0;i<4;i++){
+    vec4 land=uLand[i],spark=uLights[i];
+    col+=ice*land.w*bell((length(q-land.xy)-.025-.28*land.z)/(.012+.026*land.z))*.49;
+    col+=honey*spark.z*bell(length(q-spark.xy)*9.);
+  }
+  col+=ice*.44*uHover*filament(length(disk-uCursor)-.038,.002);
+  gl_FragColor=vec4(soft(col*vGain),1.);
+}`;
+// A luminous mote has a small point-spread core surrounded by a wide halo.
+export const dustV=`
+attribute vec4 tint;
+attribute vec2 shape;
+uniform float uPixels;
+varying vec4 c; varying float style;
+void main(){
+  c=tint; style=shape.y;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_PointSize=clamp(shape.x*uPixels/max(1.,gl_Position.w),1.22,256.);
+}`;
+export const dustF=`
+varying vec4 c; varying float style;
+void main(){
+  vec2 p=2.*gl_PointCoord-1.;
+  if(style>1.5)p.x*=.69;
+  float r=dot(p,p);
+  if(r>1.)discard;
+  float falloff=exp(-5.2*r);
+  vec3 b=c.rgb*falloff;
+  if(style<.5)b=b*.52+mix(c.rgb,vec3(1.),.66)*exp(-47.*r);
+  if(style>1.5)b*=.36;
+  gl_FragColor=vec4(b*c.w,1.);
+}`;

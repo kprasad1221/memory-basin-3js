@@ -1,3 +1,11 @@
+# Memory Basin · New Atlantis
+
+[Play and build the Three.js instrument](memory-basin/README.md) · [Architecture](memory-basin/dist/src/ritual/cut-stone.mjs) · [Water and light](memory-basin/dist/src/ritual/light.mjs)
+
+This fork adds Pixel Rhythms Labs’ Stellar Tide Court in its own directory. It uses the upstream shape checker to judge the basin at the reference camera and adapts water optics from [shader-skills](https://github.com/gokayfem/shader-skills). The original sculpting toolkit and its documentation follow below.
+
+---
+
 # Image 2 Sculpt
 
 **Turn one image of anything into a 3D sculpt that is measured against that image.** A skill for coding agents

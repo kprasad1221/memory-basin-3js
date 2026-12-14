@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1012">
+  <meta name="description" content="Play the Memory Basin, a New Atlantis sound sculpture from Pixel Rhythms Labs. Strike the liquid, listen, and watch the surface remember.">
+  <title>Memory Basin · Stellar Tide Court · Pixel Rhythms Labs</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="./assets/instrument-serif-normal.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="./assets/instrument-serif-italic.woff2" crossorigin>
+  <link rel="preload" as="image" href="./assets/glass-inlay.webp">
+  <link rel="preload" as="image" href="./assets/court-0.webp">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 36 36"><g fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="18" cy="18" rx="15" ry="6.4" transform="rotate(-20 18 18)"/><ellipse cx="18" cy="18" rx="15" ry="6.4" transform="rotate(22 18 18)"/><ellipse cx="18" cy="18" rx="6.4" ry="15" transform="rotate(3 18 18)"/></g><circle cx="18" cy="18" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4.5 12 7.5-12 7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-strike" viewBox="0 0 24 24"><path d="M12 2v6m-7-3 3 4m11-4-3 4M12 10v4"/><ellipse cx="12" cy="16" rx="8.5" ry="3.3"/><path d="M6 20c3.4 1.8 8.6 1.8 12 0"/></symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24"><path d="m7 3 11 10-6 .8-3.2 5.2z"/><path d="M4 19c1 1.5 3 2.4 5.5 2.6m5.5-4.1c3.3.5 5 1.5 4.2 2.5"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-1a5.5 5.5 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17V6l10-2v11M9 9l10-2"/><ellipse cx="6" cy="18" rx="3" ry="2.3"/><ellipse cx="16" cy="16" rx="3" ry="2.3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3.4-1.1 6-.7 9 1.4 3-2.1 5.6-2.5 9-1.4v13c-3.4-1.1-6-.7-9 1.4-3-2.1-5.6-2.5-9-1.4zM12 7v12"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m14 2 4 4-4 4M18 6H7a5 5 0 0 0-5 5v1m8 10-4-4 4-4m-4 4h11a5 5 0 0 0 5-5v-1"/></symbol>
+    <symbol id="i-mixer" viewBox="0 0 24 24"><path d="M5 3v8m0 4v6m7-18v3m0 4v11m7-18v10m0 4v4"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="15" r="2"/></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.85"/><ellipse cx="12" cy="12" rx="4.25" ry="8.85" transform="rotate(35 12 12)"/><path d="M3.8 8.7q5.4 7.6 16.4 6.5"/><circle cx="15.6" cy="5.2" r="1.35" fill="currentColor"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 0C13 10 14 11 24 12 14 13 13 14 12 24 11 14 10 13 0 12 10 11 11 10 12 0Z" stroke="none" fill="currentColor"/></symbol>
+  </svg>
+  <main class="hall" id="instrument">
+    <div class="court" aria-hidden="true">
+      <img id="architecture" alt="" src="./assets/court-0.webp" fetchpriority="high">
+      <canvas id="canopy"></canvas>
+    </div>
+    <header>
+      <div class="brand"><svg aria-hidden="true"><use href="#i-mark"/></svg><span>Pixel Rhythms <span class="labs">Labs</span></span></div>
+      <nav aria-label="Instrument">
+        <button id="tour" class="tour" type="button" title="Explore the court" aria-label="Explore the court"><svg aria-hidden="true"><use href="#i-vault"/></svg><span>Explore court</span></button>
+        <button id="show-notes" aria-label="Field notes" type="button"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Field notes</span></button>
+        <button id="enter-focus" class="round" type="button" title="Focus view" aria-label="Enter focus view"><svg aria-hidden="true"><use href="#i-focus"/></svg></button>
+      </nav>
+    </header>
+    <section class="invitation" aria-labelledby="title">
+      <div class="place">New Atlantis <svg aria-hidden="true"><use href="#i-star"/></svg> Stellar Tide Court</div>
+      <h1 id="title">Memory <em>Basin</em></h1>
+      <div class="listen">
+        <button class="hero-play play-action" id="play" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Play Moon Pool</span></button>
+        <button id="cue" type="button" title="Play Moon Pool III from 0:38">From 0:38</button>
+      </div>
+    </section>
+    <div class="vessel">
+      <div id="surface" role="group" tabindex="0" aria-label="Memory Basin. Hold Space to raise the Bell Vault and use the arrow keys to sweep the water. Press N for a glass note.">
+      </div>
+    </div>
+    <div class="guidance">
+      <p id="guide"><svg aria-hidden="true"><use href="#i-touch"/></svg><span>Tap to play  ·  Hold to raise the Bell Vault</span></p>
+      <button id="repeat" type="button" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-repeat"/></svg><span>Loop gesture</span></button>
+    </div>
+    <p id="message" role="status"></p>
+    <div class="focus-toolbar" hidden>
+      <button class="round" id="exit-focus" type="button" title="Exit focus view" aria-label="Exit focus view"><svg aria-hidden="true"><use href="#i-exit"/></svg></button>
+      <button class="round play-action" id="focus-play" type="button" aria-label="Play Moon Pool"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button class="round" id="focus-strike" type="button" aria-label="Strike a note"><svg aria-hidden="true"><use href="#i-strike"/></svg></button>
+    </div>
+    <div id="views" hidden>
+      <div class="stops" role="group" aria-label="Camera position">
+        <button type="button" data-stop="1" aria-pressed="true">Court</button>
+        <button type="button" data-stop="2" aria-pressed="false">Waterline</button>
+        <button type="button" data-stop="3" aria-pressed="false">Vault</button>
+      </div>
+      <div class="view-listen">
+        <button class="round play-action" type="button" aria-label="Play Moon Pool"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button type="button" id="back">Return to basin</button>
+      </div>
+      <span class="tour-hint">Drag to look around</span>
+    </div>
+    <section class="dock" aria-label="Basin controls">
+      <div class="transport">
+        <div class="source-group">
+          <button id="dock-play" class="round play-action" aria-label="Play Moon Pool" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+          <div class="selection">
+            <label for="source">Sound source</label>
+            <div><select id="source" aria-label="Sound source"><option value="score">Moon Pool</option><option value="load">Open audio file…</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></div>
+          </div>
+          <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus,.webm" hidden>
+          <audio id="player" preload="auto" loop playsinline></audio>
+        </div>
+        <div class="timeline"><span id="current">0:00</span><input id="seek" class="range seek" type="range" min="0" max="120" step="0.05" value="0" aria-label="Audio position"><span id="duration">0:24</span></div>
+        <button type="button" id="mute" class="solo" aria-label="Mute sound" aria-pressed="false" title="Mute sound"><svg aria-hidden="true"><use href="#i-sound"/></svg></button>
+      </div>
+      <div class="studies" role="group" aria-label="Surface studies">
+        <div class="selection"><span>Surface</span><strong id="material-name">Tidal Glass</strong></div>
+        <div class="samples">
+          <button type="button" aria-pressed="true" class="swatch" aria-label="Tidal Glass" title="Tidal Glass" data-look="0"><img alt="" src="./assets/tidal-glass.webp"></button>
+          <button type="button" aria-pressed="false" class="swatch" aria-label="Bell Vault" title="Bell Vault" data-look="1"><img alt="" src="./assets/bell-metal.webp"></button>
+        </div>
+      </div>
+      <div class="buttons">
+        <button id="strike" aria-label="Strike a note" type="button" title="Strike a glass note (N)"><svg aria-hidden="true"><use href="#i-strike"/></svg><span>Strike a note</span></button>
+        <button type="button" id="open-parts" aria-expanded="false" aria-controls="parts" title="Visual voices and resonance"><svg aria-hidden="true"><use href="#i-mixer"/></svg><span>Visual voices</span></button>
+      </div>
+    </section>
+    <aside id="parts" hidden aria-label="Visual voices and resonance">
+      <div class="drawer-heading"><h2>Visual <em>voices</em></h2><button class="round" type="button" id="close-parts" aria-label="Close controls"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <p>Choose what moves in the court. The music keeps playing.</p>
+      <div class="voice-row">
+          <button type="button" data-voice="bass" aria-pressed="true"><i></i><strong>Sub-bass</strong><small>Swell</small></button>
+          <button type="button" data-voice="kick" aria-pressed="true"><i></i><strong>Kick</strong><small>Pressure</small></button>
+          <button type="button" data-voice="pad" aria-pressed="true"><i></i><strong>Pad</strong><small>Polish</small></button>
+          <button type="button" data-voice="melody" aria-pressed="true"><i></i><strong>Melody</strong><small>Contours</small></button>
+          <button type="button" data-voice="arp" aria-pressed="true"><i></i><strong>Arpeggio</strong><small>Current</small></button>
+          <button type="button" data-voice="hats" aria-pressed="true"><i></i><strong>Hi-hats</strong><small>Glints</small></button>
+          <button type="button" data-voice="tail" aria-pressed="true"><i></i><strong>Release</strong><small>Persistence</small></button>
+        </div>
+      <button id="all" type="button">Clear voices</button>
+      <div class="control-line"><label for="radiance">Particle light</label><output for="radiance" id="radiance-value">9</output></div>
+      <input class="range" id="radiance" type="range" min="0" max="11" step="1" value="9">
+      <div class="control-line"><label for="memory">Water memory</label><output id="memory-value" for="memory">2.8 s</output></div>
+          <input class="range" id="memory" type="range" min="0.4" max="7" step="0.1" value="2.8" aria-label="Water memory half-life">
+          <div class="switches">
+            <button type="button" role="switch" aria-checked="true" class="switch" id="afterimage"><i aria-hidden="true"></i>Afterimage</button>
+            <button type="button" role="switch" aria-checked="true" class="switch" id="sparks"><i aria-hidden="true"></i>Particles</button>
+          </div>
+    </aside>
+  </main>
+  <dialog id="notes" aria-labelledby="notes-title">
+    <article class="notes-inner">
+      <div class="notes-top"><span class="place">New Atlantis <svg aria-hidden="true"><use href="#i-star"/></svg> Field notes</span><button id="close-notes" class="round" type="button" aria-label="Close field notes"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <h2 id="notes-title">The Stellar <em>Tide Court</em></h2>
+      <p>At night the players take their places around the pool. Each holds a fragment of a song. The seat between the two gold paths is yours.</p>
+      <h3>Raise the Bell Vault</h3>
+      <p>Touch the glass and stay with it for eight seconds, or keep tapping. A ripple becomes a current. Gold reaches the players, then blue light climbs the branches. The spiral opens into four bells and jellyfish rise through the well. Keep playing to invite the whole school.</p>
+      <p>The court holds that light for a few seconds when you lift your hand. Explore to keep it glowing. Choose Tidal Glass to start over or Bell Vault to begin with the petals open. You can play in silence too.</p>
+      <h3>Explore the court</h3>
+      <p>Choose <b>Explore court</b> for a clear view. Move down to the waterline or look up into the vault. Drag to shift your seat. The sound carries on as you move. Press <b>Esc</b> to return to the instrument.</p>
+      <h3>Catch a phrase</h3>
+      <p>Play <b>Moon Pool</b> or open a local recording. Press and hold the water. Sweep left to soften the music or right to bring back the high notes. Push toward the far rim for a longer, brighter echo. Lift your hand to hear the phrase pass between the two sides of the court.</p>
+      <h3>Teach the water a gesture</h3>
+      <p>Choose <b>Loop gesture</b> after a stroke. The basin repeats your motion over fresh music every eight beats. Longer strokes get extra bars. Draw again to replace it. Seeking or changing tracks clears it. The other tracks use a fixed interval.</p>
+      <h3>Listen across the room</h3>
+      <p>Follow the gold inlays between the lamps. Watch the blue current rise into the canopy. The keys fold the surface, and light wells up from the same crests. At twelve seconds the low drum drops away on Moon Pool. What stays in the water?</p>
+      <h3>Play in silence</h3>
+      <p>Pause and draw to play the original glass scale. Press <b>N</b> to strike it at any time. With the basin focused, hold <b>Space</b> and use the arrow keys to sweep. Press <b>Esc</b> to return from focus view.</p>
+      <h3>Inside the instrument</h3>
+      <p>The room is built from eighteen arches, twelve gold walks and six branching instruments. A lamp marks each occupied seat. In WebGL the pool reflects the room from below. Displays without WebGL use rendered views of the same architecture with live light and a playable basin. A Web Audio analyzer reads the mix as you play. Personal recordings stay in this browser.</p>
+    </article>
+  </dialog>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
