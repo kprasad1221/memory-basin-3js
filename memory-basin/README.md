@@ -22,6 +22,16 @@ Open [localhost:8000](http://localhost:8000). If the display supports WebGL2 the
 - **Explore court** moves from the basin to the inner pool. Use **1**, **2**, **3** for Court, Waterline and Vault. Drag to turn your head. **Esc** returns to the instrument. The focus icon brings the camera close to the glass.
 - **Visual voices** isolates the pressure, contour and reflection contributions. **Particles** removes the moving flecks while the hardware keeps catching the light. The local version estimates parts from a stereo mix. A mixed track cannot isolate the original stems.
 
+## At the waterline
+
+The playing camera is 2.50 metres above the pool on desktop. The bowl’s lip is about 1.18 metres above the water. A nearly level lens with a 76.5° vertical field of view shows the pendant and the base of the bowl in the same frame. The close-up in Focus keeps its higher angle for playing.
+
+The twelve walks end in round stone heads. Each silk fan lands in a narrow channel between two walks. In [joinery.mjs](dist/src/ritual/joinery.mjs), follow the leaf design from the basin foot through the column capitals to the lamps. The profile sweeps and turned pieces come from [masonry.mjs](dist/src/ritual/masonry.mjs). The smaller mesh uses the same paths with fewer divisions across each curved section.
+
+To see how highlights are controlled, follow one blue strand to its brass collar. The brightest channel sets a common exposure for the material. Overlapping particles blend with the light already at the pixel, leaving less room for each subsequent contribution. [The tests](tests/ritual.test.mjs) check both illumination layers, the gap between the projected petals and silk, and alignment with the software view.
+
+If you prepared an earlier version, run `python tools/prepare.py --refresh` once to rebuild the four wide views with the new camera.
+
 ## What runs where
 
 | Source | Job |

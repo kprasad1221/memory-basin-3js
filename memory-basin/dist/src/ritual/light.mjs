@@ -31,8 +31,15 @@ vec4 history(float lane,float pos){
 }
 const vec3 honey=vec3(1.,.64,.253),ice=vec3(.25,.92,1.),moon=vec3(.66,.85,1.);
 vec3 soft(vec3 c){
-  vec3 hot=max(c-.8,vec3(0));
-  return clamp(min(c,vec3(.8))+hot/(1.+4.6*hot),0.,1.);
+  // Roll off the dominant channel, then use the same exposure for all
+  // three channels. A hot blue string can still be blue at its crest.
+  c=max(c,vec3(0.));
+  float peak=max(max(c.r,c.g),c.b);
+  float x=max(peak-.622,0.);
+  float y=min(peak,.622)+.357*x/(.357+x);
+  vec3 hue=c*y/max(peak,.0001);
+  vec3 single=min(c,vec3(.622))+.357*max(c-.622,0.)/(.357+max(c-.622,0.));
+  return mix(hue,single,.28);
 }
 float starfield(vec2 uv,float n){
   vec2 p=uv*n;float h=hash(floor(p));
@@ -52,7 +59,7 @@ vec3 galaxy(vec3 ray){
 `;
 export const lib=base+haze;
 export const skyV=`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-export const skyF=lib+`varying vec3 vP;void main(){gl_FragColor=vec4(air(galaxy(normalize(vP-cameraPosition)),vP),1.);}`;
+export const skyF=lib+`varying vec3 vP;void main(){gl_FragColor=vec4(soft(air(galaxy(normalize(vP-cameraPosition)),vP)),1.);}`;
 export const cutV=`
 attribute vec4 carving;
 varying vec4 vCode; varying vec3 vP,vN;
@@ -77,10 +84,18 @@ void main(){
   float strength=uVoice.x+.52*uTouch.x;
   float dawn=uCrown.y;
   float sunWash=uRise.y*lightTrail(uFront.x-sat((9.02-r)/4.68),.48);
-  float sky=.84+.19*uVoice.z+.13*uTouch.w+.34*dawn+.18*uRise.z;
+  float sky=.86+.15*uVoice.z+.092*uTouch.w+.19*dawn+.128*uRise.z;
   vec2 map=p.xz+vec2(p.y*.41,p.y*.87);
   float grain=noise2(map*288.);
   vec3 col;
+  if(id>10.5){
+    // Deep-set cabochon. The light through the stone comes back from
+    // the opposite face, set against a small, hard surface reflection.
+    vec3 gl=mix(vec3(.006,.064,.091),vec3(.018,.56,.63),sq(.5+.5*R.y));
+    gl+=vec3(.44,.92,1.)*(.24*rim+.42*cut+.68*spec)+vec3(.086,.182,.24)*grain;
+    gl+=ice*(.145*uRise.z+.056*uRise.x)+honey*.35*sunWash;
+    gl_FragColor=vec4(soft(air(gl,p)),1.);return;
+  }
   if(id>9.5){
     float lag=.062*sin(v*1.61);
     float z=(uFront.w-1.25)*.817-(1.-u)-lag;
@@ -102,10 +117,17 @@ void main(){
     if(p.y<.172&&p.y>.028&&r<9.) {
       float w=history(sin(a)<0.?(abs(sin(a))>.65?0.:1.):(abs(sin(a))>.65?3.:2.),(9.02-r)/4.68).r;
       float along=1.-abs(sin(a*6.+1.570796));
-      col+=honey*(.38*w+.09*uTouch.y+.75*sunWash*(.23+.77*along)) +vec3(.04,.025,.012);
+      col+=vec3(1.,.536,.121)*(.266*w+.072*uTouch.y+.52*sunWash*(.24+.76*along)) +vec3(.04,.025,.012);
       col+=ice*.23*uRise.x*bell((r-4.2)*1.6);
     }
-    if(r>10.8)col*=.59;
+    if(r>9.7) {
+      float local=fract(a*18./TAU)-.5;
+      float glow=bell(local*6.)*bell((p.y-1.08)*.74);
+      // Warm, low side-light picks out the carved shaft and upper leaves.
+      col+=vec3(.27,.156,.062)*glow*(.38+.78*key+.27*cut);
+      col+=vec3(.085,.169,.208)*(.24*key+.78*cut+.21)*(.49+.36*uRise.z);
+      col*=mix(1.,.62,smoothstep(10.74,11.17,r));
+    }
     col+=ice*(.07+.14*uRise.x+.084*uRise.z)*bell((p.y-.11)*2.8)*(.44+.3*sin(r*19.+a*2.+uTime*1.3)+.25*grain);
     if(r<2.5)col+=honey*(.22*sunWash+.076*key);
   }else if(id<2.5||id>7.5){
@@ -114,7 +136,11 @@ void main(){
     if(id>1.5&&id<2.5)metal=vec3(.12,.36,.4);
     col=metal*(.38+.63*cut+.70*spec+.23*rim+.17*strength)+moon*(.18*cut+.56*spec+.055*rim);
     col+=honey*(.67*oil+.07*key+.06*cut+.21*uRise.y*sat(1.-p.y*.32));
-    col+=ice*(.16*uRise.z*cut+.14*dawn*key+.077*uRise.x);
+    col+=ice*(.127*uRise.z*cut+.11*dawn*key+.068*uRise.x);
+    // A broken line of warm reflections travels along the convex edges.
+    float glint=pow(sat(cos(atan(R.x,R.z)*9.-.52)),16.)*bell(R.y*4.);
+    col+=vec3(1.,.745,.386)*glint*(.42+.16*uRise.y);
+    if(r>8.3 && id<1.5) col+=vec3(.89,.55,.215)*(.078+.122*key+.126*cut+.11*uRise.y);
   }else if(id<3.5){
     float edge=1.-abs(v);
     vec2 q=vec2(u*7.,v*1.37)+vec2(4.3*l,a*.62);
@@ -140,30 +166,40 @@ void main(){
     col=glass*(.52+.22*edge+.31*mantle)+w*moon+honey*.16*vein;
     col+=vec3(.04,.22,.25)*central*(mantle+.18)+vec3(.07,.057,.04)*edge;
     col=mix(col,col.bgr*vec3(.72,.43,1.)+vec3(.176,.046,.496)*part,min(.94,1.36*lilac*part));
+    float lead=pow(1.-edge,18.);
+    col*=1.-.46*lead;
     col+=vec3(.188,.056,.509)*lilac*threads+.10*moon*bell(edge*17.);
-    col+=vec3(.014,.66,.63)*(front*.41+flood*.69+dawn*.32)*part;
+    col+=vec3(.01,.51,.593)*(front*.44+flood*.54+dawn*.22)*part;
     col+=moon*(.18*front+.076*threads+.25*voice)*part;
     col+=honey*(fire*(.33+.51*front+.27*lilac)+.15*vein*(front+flood));
-    col+=vec3(.413,.62,.99)*(.31+.62*dawn)*pow(1.-u,4.);
+    col+=vec3(.227,.49,.94)*(.18+.38*dawn)*pow(1.-u,4.);
     col+=moon*(.32*starfield(q,8.6)+.22*starfield(q,14.))*(.61+.59*mantle+.69*front);
   }else if(id<4.5){
     float sun=h.r+.78*uTouch.y*bell((u-uDrive.z)*4.)
              +uRise.y*lightTrail(uFront.x-u,.71);
     col=vec3(.54,.371,.162)*(.76+.36*grain)+vec3(1.,.85,.48)*(.16*cut+.47*spec);
-    col+=(vec3(1.82,1.04,.366)*sun+vec3(.23,.13,.046)*uRise.y)*v+honey*(.12+.22*uVoice.x);
+    col+=(vec3(1.52,.898,.299)*sun+vec3(.23,.13,.046)*uRise.y)*v+honey*(.12+.22*uVoice.x);
   }else if(id<5.5){
     float arc=.78*h.g+.69*uTouch.z*(.085+bell((u-uDrive.w)*5.))
         +uRise.z*lightTrail(uFront.y-u+.031*cos(a*8.),.27);
     col=mix(vec3(.194,.396,.48),vec3(.78,.94,.99),.23+.43*rim+.29*cut);
     col*=v*(.93+.19*key+.19*uVoice.w);
     if(v<.65)col+=vec3(.012,.083,.113)*cut+moon*.22*rim;
-    col+=vec3(.422,1.26,1.47)*arc+moon*.38*spec+ice*.13*uRise.z*smoothstep(.6,.99,u);
+    else col+=vec3(.023,.093,.151)*(.71+.26*cut);
+    col+=vec3(.243,.867,1.25)*arc*(.62+.36*v)+moon*.28*spec+ice*.075*uRise.z*smoothstep(.6,.99,u);
   }else if(id<6.5){
     col=mix(vec3(.34,.16,.055),vec3(.94,.719,.39),.65*cut+.48*key+.17*grain);
     float link=uRise.w*passing(uFront.z-u+.045*(v-.56)-.044*sin(3.*a));
     float outer=uRise.w*passing((uFront.w-1.18)*.86-(1.-u));
-    col+=vec3(1.14,.694,.24)*(.75*h.b+.31*uTouch.w+.117+.73*link+.42*outer+.15*dawn)+vec3(.32,.26,.19)*spec;
-  }else col=vec3(1.4,1.09,.69)+moon*.11*uVoice.z;
+    float gilding=.68+.24*cut+.17*key;
+    col*=gilding;
+    col+=vec3(1.036,.613,.214)*(.57*h.b+.21*uTouch.w+.083+.58*link+.34*outer+.08*dawn)+vec3(.32,.26,.19)*spec;
+  }else {
+    // The translucent amber core keeps a warm, almost ivory centre.
+    float mantle=pow(sat(dot(V,N)),1.82);
+    col=mix(vec3(1.58,.84,.25),vec3(2.56,2.04,1.27),.29+.71*mantle)+moon*.13*uVoice.z;
+    if(r<.87) col=mix(vec3(.77,.336,.084),vec3(2.82,2.37,1.61),1.-smoothstep(.16,.71,r));
+  }
   float dist=length(cameraPosition-p);
   col=mix(col,vec3(.052,.125,.196),.43*smoothstep(8.,27.,dist));
   col*=.81+.19*smoothstep(-7.,6.,p.x);
@@ -173,7 +209,14 @@ void main(){
     col*=.69+.31*smoothstep(.22,2.38,distance(p.xz,vec2(0.)));
     col+=vec3(.017,.038,.049)*bell((p.y-1.5)*.52)*(.36+.66*grain);
   }
-  col+=vec3(.084,.154,.21)*bell(length(p.xz)*.41)*(.43+.37*sky);
+  // Contact under the flared rim and alternating polished edges.
+  if(r<2.23 && p.y<.84){
+    float shadow=mix(.49,.90,(1.-smoothstep(.19,.52,p.y)));
+    col*=mix(.76,1.,smoothstep(.06,.40,r-1.36))*shadow;
+    if(id>.5 && id<1.5)col+=vec3(.95,.567,.194)*(.128+.177*cut+.14*key+.26*spec+.16*uRise.y);
+    col+=ice*(.034+.14*uRise.x)*bell((p.y-.082)*8.);
+  }
+  col+=vec3(.063,.107,.149)*bell(length(p.xz)*.41)*(.43+.37*sky);
   gl_FragColor=vec4(soft(air(col,p)),1.);
 }
 `;
@@ -241,21 +284,27 @@ void main(){
   float returning=uRise.x*lightTrail((uFront.w-.41)/.98-(8.86-d)/5.65,.20);
   float ring=d-2.11-5.17*(uFront.w-.28)+.056*ripple.x*24.;
   float outgoing=bell(ring*4.45)+.39*bell((ring+.51)*8.);
-  col+=vec3(.13,.85,1.)*uRise.x*(outgoing+.34*bell(ring*1.15))*(.84+.51*lines);
+  col+=vec3(.05,.72,.945)*uRise.x*(outgoing+.34*bell(ring*1.15))*(.84+.51*lines);
   col+=vec3(.055,.58,1.)*returning*(alley+.47*lines+.09);
-  col+=vec3(1.,.542,.16)*key*(.78*inlay+.37*curv+.09)*smoothstep(2.78,4.56,d);
+  col+=vec3(.91,.48,.116)*key*(.78*inlay+.37*curv+.09)*smoothstep(2.78,4.56,d);
   col+=ice*(lines+.34)*bell((d-3.88)*1.07)*uRise.z*.34;
   float contact=distance(vec2(0.),p);
   col*=.39+.61*smoothstep(1.83,2.81,contact);
   float root=bell((d-3.64+G.x*.5)*6.9);
   float front=history(1.,d*.103).a;
   float edge=bell((d-3.72+.053*sin(a*13.+t))*19.);
-  float jet=bell((d-3.55)*2.4)*pow(sat(cos(a*8.+3.14159)),9.);
+  float jet=bell((d-4.96)*3.1)*pow(sat(cos(a*12.)),13.)*step(.44,abs(a))*step(abs(a),1.72);
   float gold=history(sin(a)<0.?1.:2.,sat((9.-d)/5.6)).r;
   col+=vec3(.19,.96,1.)*((root*.227+edge*.106)*(1.24*front+1.38*uTouch.x)+.44*jet*(.44+uVoice.w));
   col+=ice*.19*bell((d-4.83)*5.)*swell+honey*gold*.25*bell((d-4.3)*4.);
   col*=.82+.187*uRise.x+.086*uRise.y+.091*uRise.z+.087*uCrown.y;
-  col+=vec3(.13,.19,.23)*bell(p.x*.98)*(.36+.6*vein);
+  col+=vec3(.082,.142,.194)*bell(p.x*.98)*(.36+.6*vein);
+  // Low contact shadows tie the gold walks and foot to the pool.
+  float angle=abs(fract(a*12./TAU)-.5)*TAU/12.;
+  vec2 rel=vec2(d*sin(angle),max(0.,5.02-d*cos(angle)));
+  float broad=.61+.22*bell((d-5.02)*1.26);
+  float margin=length(rel)-broad;
+  col*=mix(.55,1.,smoothstep(-.05,.255,margin+G.y*.14));
   gl_FragColor=vec4(soft(air(col,vP)),1.);
 }`;
 
@@ -300,7 +349,16 @@ void main(){
     float light=bell((vLocal.x+.63)*4.)+.33*bell((vLocal.x-.71)*6.);
     vec3 metal=vCoat.rgb*(.56+.59*gr)+mix(vec3(.01,.053,.075),vec3(.11,.373,.46),gr*gr);
     metal+=vec3(.51,.37,.23)*cut*(.41+.6*light)+ice*.12*pow(sat(cos(a*80.)),4.);
-    metal+=ice*(.09+.19*uRise.x+.18*uRise.z)*cut+honey*.51*uRise.y*light+moon*.11*uCrown.y;
+    metal+=ice*(.09+.17*uRise.x+.15*uRise.z)*cut+honey*.42*uRise.y*light+moon*.083*uCrown.y;
+    // Engine turning on the outer bezel catches tiny warm lines at a
+    // grazing angle. Derivatives soften its fine pitch at a distance.
+    float bound=smoothstep(-.092,-.076,vLocal.y)*(1.-smoothstep(.008,.022,vLocal.y));
+    float z=(vLocal.y+.031)*58.;
+    float spiral=sin(48.*a);
+    float enamel=filament(z-spiral*1.46,.081)+filament(z+spiral*1.46,.081);
+    metal*=1.-.23*bound;
+    metal+=vec3(.62,.347,.082)*enamel*bound*sat(.96-.41*fwidth(z))*(.44+.38*cut);
+    metal+=vec3(.48,.282,.114)*bell((vLocal.y+.08)*462.);
     metal+=honey*.25*light*(.17+cut)+vec3(.46,.64,.84)*.16*sat(n.y);
     gl_FragColor=vec4(soft(metal),1.);return;
   }
@@ -385,10 +443,12 @@ void main(){
   if(r>1.)discard;
   float falloff=exp(-5.2*r);
   vec3 b=c.rgb*falloff;
-  if(style<.5)b=b*.52+mix(c.rgb,vec3(1.),.66)*exp(-47.*r);
+  if(style<.5)b=b*.51+mix(c.rgb,vec3(1.),.49)*exp(-47.*r);
   if(style>2.5){
     float star=exp(-abs(p.x)*56.-abs(p.y)*4.)+exp(-abs(p.y)*56.-abs(p.x)*4.);
     b=c.rgb*(exp(-27.*r)+.16*falloff)+vec3(.91,.94,1.)*(.65*star+exp(-188.*r));
   }else if(style>1.5)b*=.36;
-  gl_FragColor=vec4(b*c.w,1.);
+  // Screen blend adds each point into the remaining light capacity.
+  vec3 e=b*c.w*(style>.5&&style<1.5?.81:1.12);
+  gl_FragColor=vec4(1.-exp(-e),1.);
 }`;

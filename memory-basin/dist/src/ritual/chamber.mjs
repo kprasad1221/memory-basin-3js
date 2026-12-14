@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.module.js';
-import {cutCourt,Mason,radial,tau,V,clamp} from './cut-stone.mjs';
+import {cutCourt,Mason,V,clamp} from './cut-stone.mjs';
+import {vesselFoot} from './joinery.mjs';
 import {procession} from './procession.mjs';
 import {constellation} from './constellation.mjs';
 import * as light from './light.mjs';
@@ -7,24 +8,14 @@ import {buildVessel} from '../scene.mjs';
 // The pendant, bowl, stone foot and outgoing ripples share a vertical axis.
 export const landing=0, span=2.48;
 const magnification=span/1.48;
-function carvePedestal(){
-  const g=new Mason(),center=V(0,0,landing);
-  for(const [points,id] of [
-    [[[.01,-.5],[1.18,-.5],[1.2,.11],[1.14,.18],[1.1,.23],[.91,.32],[.83,.5],[.88,.61],[1.24,.7],[1.33,.72],[1.34,.8],[.01,.8]],9],
-    [[[1.2,.12],[1.21,.155],[1.16,.19]],1],[[[.865,.44],[.87,.5],[.84,.53]],1],
-    [[[1.3,.7],[1.358,.735],[1.35,.77],[1.30,.787]],1]
-  ])g.lathe(points,[id],132,center);
-  for(let j=0;j<48;j++)g.tube(t=>radial(tau*j/48+.09*t,1.18-.32*Math.sin(t*Math.PI)+.074*t,.18+.51*t).add(center),.016,[1],13,5);
-  return g.finish().scale(magnification,1,magnification)
-}
 export function seat(index,aspect){
   const fit=clamp((1.21-aspect)/.64);
   const portrait=Math.max(0,.49-aspect)*87;
   // x,y,z, yaw, pitch, vertical field of view
   return [
-    [0,3.76,6.75+fit*1.85,0,-.209+fit*.12,71+fit*6+portrait],
-    [0,2.19,8.46+fit*1.74,0,.03,68+fit*11+portrait],
-    [-2.29,.63,5.64+fit*1.4,-.39,.218,69+fit*11],
+    [0,2.50,6.90+fit*1.11,0,-.002+fit*.044,76.5+fit*5+portrait],
+    [0,2.04,7.93+fit*1.4,0,.067,73+fit*8+portrait],
+    [-2.29,.63,5.64+fit*1.4,-.39,.218,74+fit*8],
     [.32,1.79,3.76,.085,1.023,88+fit*8],
     [0,.982+2.448*magnification,(3.36+fit*2.42)*magnification,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait]
   ][index];
@@ -36,7 +27,7 @@ export function positionCamera(cam,[x,y,z,yaw,pitch,fov],aspect){
 }
 export function chamber(field,voices,maps,small=false){
   const tide=field.tide;
-  const room=cutCourt();
+  const room=cutCourt(false,small);
   const world=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.045,98),mirror=camera.clone();
   const history=new T.DataTexture(tide.resonance.data,128,4,T.RGBAFormat);
   history.magFilter=history.minFilter=T.LinearFilter;history.needsUpdate=true;
@@ -48,7 +39,7 @@ export function chamber(field,voices,maps,small=false){
   function add(name,geo,mat){const mesh=new T.Mesh(geo,mat);mesh.name=name;world.add(mesh);return mesh}
   add('Beyond the arcade',new T.SphereGeometry(69,44,31),shader('sky'));
   const hall=add('Sun vault and playable glass',room.geometry,shader('cut'));
-  const pedestal=add('Receiver',carvePedestal(),hall.material);
+  const pedestal=add('Receiver',vesselFoot(new Mason(small?34000:55000,small)),hall.material);
   const poolMesh=new T.PlaneGeometry(23,23,small?88:142,small?88:142);poolMesh.rotateX(-Math.PI/2);
   const proj=new T.Matrix4();
   const pool=add('Tide pool',poolMesh,shader('pool',{uMirror:{value:proj},uReflection:{value:reflection.texture}}));
@@ -63,6 +54,10 @@ export function chamber(field,voices,maps,small=false){
   basin.children[2].visible=false;
   const sprite=basin.children[3].material;
   sprite.vertexShader=sprite.vertexShader.replace('diameter*uPixels','diameter*uPixels*clamp(5.2/gl_Position.w,.38,1.38)');
+  // Subtle veils over bright cores leave more headroom for later notes.
+  sprite.blendSrc=T.OneMinusDstColorFactor;
+  sprite.fragmentShader=sprite.fragmentShader.replace('gl_FragColor=vec4(light,',
+    'gl_FragColor=vec4(1.-exp(-light*vec3(.64,.72,.81)),');
   let width=0,height=0,aspect=1;
   function resize(w,h){
     width=w;height=h;aspect=w/h;

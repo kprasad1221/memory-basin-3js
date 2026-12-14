@@ -53,7 +53,7 @@ def draw(d,mirror):
     ctx.fbo.depth_mask=d['write']
     if d['blend']:
         ctx.enable(m.BLEND)
-        ctx.blend_func=(m.ONE,m.ONE) if d['blend']=='add' else (m.SRC_ALPHA,m.ONE_MINUS_SRC_ALPHA)
+        ctx.blend_func={'add':(m.ONE,m.ONE),'alpha':(m.SRC_ALPHA,m.ONE_MINUS_SRC_ALPHA),'screen':(m.ONE_MINUS_DST_COLOR,m.ONE)}[d['blend']]
     else: ctx.disable(m.BLEND)
     v.render(mode=m.POINTS if d['points'] else m.TRIANGLES,vertices=d['count']);v.release()
     ctx.fbo.depth_mask=True

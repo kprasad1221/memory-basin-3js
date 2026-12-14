@@ -5,6 +5,7 @@ import * as T from '../../vendor/three.module.js';
 import {cutCourt,radial,tau} from './cut-stone.mjs';
 import {seat,positionCamera} from './chamber.mjs';
 import {procession,wash,passing} from './procession.mjs';
+import {plateAspect} from './projection.mjs';
 import {gaze} from './perform.mjs';
 
 export function createStillCourt(image,canvas,tide){
@@ -14,7 +15,7 @@ export function createStillCourt(image,canvas,tide){
   const room=cutCourt(true),paths=room.routes.concat(room.tracery);
   const cameras=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let current=-1,last=-100,dx=0,dy=0;
-  const H=900,W=1440;
+  const H=900,W=Math.round(plateAspect*H);
   canvas.width=W;canvas.height=H;
   const [sun,moon,pearl,iris,azure]=['255,162,57','69,232,255','221,249,255','132,64,255','29,149,255'].map(c=>{
     const im=document.createElement('canvas');im.width=im.height=96;
@@ -31,7 +32,7 @@ export function createStillCourt(image,canvas,tide){
   // A projected reflection or distant spark must disappear behind the
   // bowl in the two touring views where the bowl is in the background.
   function occluded(p){
-    if(current!==1&&current!==2)return false;
+    if(current===3)return false;
     const a=lens.position;
     const x=p.x-a.x,z=p.z-a.z;
     const nearest=Math.min(1,Math.max(0,-(x*a.x+z*a.z)/(x*x+z*z+.0001)));
@@ -39,7 +40,7 @@ export function createStillCourt(image,canvas,tide){
     return h<1.12 && Math.hypot(a.x+x*nearest,a.z+z*nearest)<(h>.75?2.48:2.02);
   }
   function preset(i){
-    positionCamera(lens,seat(i,1.6),1.6);
+    positionCamera(lens,seat(i,plateAspect),plateAspect);
     const sampled=[];
     for(const [id,line] of paths.entries()){
       const {kind,lane,u0=0,u1=1}=line;
@@ -64,8 +65,8 @@ export function createStillCourt(image,canvas,tide){
     parent.style.setProperty('--panX',dx+'px');parent.style.setProperty('--panY',dy+'px');
   }
   gaze(document.querySelector('.hall'),(x,y)=>{
-    const xlim=Math.max(0,(parent.clientWidth*1.16-innerWidth)*.5);
-    const ylim=.08*parent.clientHeight;
+    const xlim=Math.max(0,(parent.clientWidth*1.08-innerWidth)*.5);
+    const ylim=.04*parent.clientHeight;
     dx=Math.max(-xlim,Math.min(xlim,dx+x*innerWidth));
     dy=Math.max(-ylim,Math.min(ylim,dy+y*innerHeight));pan()
   });
@@ -79,7 +80,7 @@ export function createStillCourt(image,canvas,tide){
     if(current===i)return;
     dx=dy=0;pan();current=i;
     image.src='./assets/court-'+i+'.webp';
-    cameras[i]??=preset(i);positionCamera(lens,seat(i,1.6),1.6);
+    cameras[i]??=preset(i);positionCamera(lens,seat(i,plateAspect),plateAspect);
     last=-100;canvas.dataset.mode='rendered';
   }
   return {view,render(now,on,force){
@@ -88,7 +89,7 @@ export function createStillCourt(image,canvas,tide){
     const r=tide.resonance,b=tide.bloom,q=procession(r);
     if(!r.running&&!b.active&&!tide.running)return;
     const power=on?tide.power:0,t=reduced.matches?0:tide.time;
-    ctx.globalCompositeOperation='lighter';
+    ctx.globalCompositeOperation='screen';
     for(const {pt,u,lane,lag} of cameras[current].stars){
       const light=q.violet*passing((q.t-1.25)*.817-1+u-lag)+q.roof*passing(q.arrival[2]-u+lag);
       dot(pt,q.violet>q.dawn?iris:moon,.86,.24*light);
@@ -111,12 +112,12 @@ export function createStillCourt(image,canvas,tide){
       }
       if(energy<.026)continue;
       const g=kind===0?sun:moon;
-      dot(p,g,kind===1?.53:1.06,energy*(kind===1?.074:.201));
+      dot(p,g,kind===1?.53:1.06,energy*(kind===1?.062:.156));
       if(power){
-        dot(p,g,.124,energy*.65*power);
+        dot(p,g,.124,energy*.47*power);
         if(seed>.18){
           const q=[p[0]+.058*p[2]*Math.cos(1.67*t+seed*32),p[1]-.113*p[2]*seed,p[2]];
-          dot(q,pearl,.068,energy*power*(.45+.33*seed));
+          dot(q,pearl,.068,energy*power*(.38+.23*seed));
         }
       }
     }

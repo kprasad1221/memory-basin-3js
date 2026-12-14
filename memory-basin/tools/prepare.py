@@ -68,7 +68,7 @@ def main():
         dst=Path(f'dist/assets/court-{i}.webp')
         if dst.is_file() and '--refresh' not in sys.argv:continue
         with tempfile.TemporaryDirectory() as work:
-            subprocess.run(['node','tools/frame.mjs',work,str(i),'0','1680','1050','room' if i==0 else 'idle'],check=True)
+            subprocess.run(['node','tools/frame.mjs',work,str(i),'0','2268','1050','room' if i==0 else 'idle'],check=True)
             subprocess.run([sys.executable,'tools/render.py',work],check=True)
             Image.open(Path(work)/'0000.png').save(dst,quality=93)
             print('Prepared',dst)

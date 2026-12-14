@@ -55,7 +55,7 @@ function collect(obj,cam){
   values.projectionMatrix=cam.projectionMatrix.toArray();
   values.cameraPosition=cam.position.toArray();
   return {name:obj.name||obj.type,attrs,values,tex,count,ix:geo.index?block(geo.index.array,geo.index.usage===T.StaticDrawUsage):null,
-    vert:mat.vertexShader,frag:mat.fragmentShader,write:mat.depthWrite,blend:mat.transparent?(mat.blending===T.NormalBlending?'alpha':'add'):'',points:!!obj.isPoints};
+    vert:mat.vertexShader,frag:mat.fragmentShader,write:mat.depthWrite,blend:mat.transparent?(mat.blending===T.NormalBlending?'alpha':mat.blendSrc===T.OneMinusDstColorFactor?'screen':'add'):'',points:!!obj.isPoints};
 }
 let step=0;
 for(;frame<+count;frame++){

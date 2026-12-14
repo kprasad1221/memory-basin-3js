@@ -1,3 +1,4 @@
+import {projectBasin} from './ritual/projection.mjs';
 import {fountain,procession} from './ritual/procession.mjs';
 import {rand} from './ritual/cut-stone.mjs';
 import {rimLight} from './ritual/constellation.mjs';
@@ -29,7 +30,7 @@ export async function createCanvasScene(mount,field,voices,invalidate) {
   const buffer=document.createElement('canvas'),paint=buffer.getContext('2d');
   const size=mount.clientWidth>550?592:464;
   const optics=maps.map((im,i)=>makeOptics(im,{...MATERIALS[i],scallop:0},field,size));
-  const q=[],site={};
+  const q=[],site={},loc=new Float64Array(3),plate=document.querySelector('#architecture');
   let w=1,h=1,cx=0,cy=0,rx=1,current=0,version=-1,lastMemory=null,raster,frame;
   function resize(){
     const rect=mount.getBoundingClientRect();
@@ -49,7 +50,10 @@ export async function createCanvasScene(mount,field,voices,invalidate) {
     version=-1;
   }
   setMaterial(0);mount.append(canvas);
-  const observer=new ResizeObserver(resize);observer.observe(mount);resize();
+  // A first paint or resize can change the plate without changing the
+  // canvas. Re-project the water even when the music is still paused.
+  const observer=new ResizeObserver(()=>{resize();invalidate()});
+  observer.observe(mount);if(plate)observer.observe(plate);resize();
   return {
     canvas,setMaterial,
     pick(x,y){
@@ -69,24 +73,31 @@ export async function createCanvasScene(mount,field,voices,invalidate) {
       body.update(+memory,hover);
       q.length=0;
       school.update(body,reply&&tide.power>0?(...args)=>q.push(args):null);
-      raster.draw(frame,body,school,optics);
+      const project=plate&&!document.body.classList.contains('focus-mode')?
+        projectBasin(plate.getBoundingClientRect(),canvas.getBoundingClientRect(),rx):null;
+      if(project){
+        const p=body.pos;
+        for(let i=0;i<p.length;i+=3)project(p[i],p[i+1],p[i+2],body.screen,i);
+      }
+      raster.draw(frame,body,school,optics,project);
       paint.putImageData(frame,0,0);
-      ctx.save();ctx.translate(cx,cy+rx*.21);ctx.scale(rx*1.29,rx*.56);
+      ctx.save();if(project)ctx.globalAlpha=.46;ctx.translate(cx,cy+rx*.21);ctx.scale(rx*1.07,rx*.35);
       const shade=ctx.createRadialGradient(0,0,.27,0,0,1);
       shade.addColorStop(0,'rgba(0,3,8,.69)');shade.addColorStop(1,'rgba(0,3,6,0)');
       ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
       ctx.drawImage(buffer,0,0,w,h);
       if(reply&&tide.power>0){
-        ctx.save();ctx.globalCompositeOperation='lighter';
+        ctx.save();ctx.globalCompositeOperation='screen';
         const emit=(x,y,z,e,size,tint,layer=0)=>{
           if(e<.016)return;
-          const px=cx+x*rx,py=cy+rx*(sinEye*z-cosEye*(y+.017));
+          if(project)project(x,y,z,loc);
+          const px=cx+rx*(project?loc[0]:x),py=cy+rx*(project?loc[1]:sinEye*z-cosEye*(y+.017));
           const p=(Math.round(py/h*buffer.height)*buffer.width+Math.round(px/w*buffer.width));
-          if(raster.depth[p]>y*sinEye+z*cosEye+.021)return;
+          if(raster.depth[p]>(project?loc[2]+.004:y*sinEye+z*cosEye+.021))return;
           const rad=Math.max(1,size*rx/585),reflection=layer===1;
           if(layer)tint=optics[current].tint(x,z,tint);
           const hh=rad*(reflection?.44:1);
-          ctx.globalAlpha=Math.min(1,e*(layer?.72:.93));
+          ctx.globalAlpha=Math.min(1,e*(layer?.52:.81));
           ctx.drawImage(sprite(tint,reflection),px-rad,py-hh,rad*2,hh*2);
         };
         for(const args of q)emit(...args);
@@ -110,7 +121,8 @@ export async function createCanvasScene(mount,field,voices,invalidate) {
       }
       if(hover){
         body.sample(Math.hypot(hover.x,hover.z),Math.atan2(hover.z,hover.x),site);
-        ctx.beginPath();ctx.ellipse(cx+site.x*rx,cy+rx*(sinEye*site.z-cosEye*(site.y+.017)),rx*.035,rx*.018,0,0,Math.PI*2);
+        if(project)project(site.x,site.y,site.z,loc);
+        ctx.beginPath();ctx.ellipse(cx+rx*(project?loc[0]:site.x),cy+rx*(project?loc[1]:sinEye*site.z-cosEye*(site.y+.017)),rx*.035,rx*(project?.011:.018),0,0,Math.PI*2);
         ctx.strokeStyle='#b2e8d999';ctx.lineWidth=1;ctx.stroke();
       }
     },

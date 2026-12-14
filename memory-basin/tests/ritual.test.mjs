@@ -144,3 +144,78 @@ test('all tour poses clear the bowl and the central plinth',()=>{
     assert.ok(Math.hypot(x,z)>2.6&&y>0)
   }
 });
+
+import {plateAspect,projectBasin} from '../dist/src/ritual/projection.mjs';
+import {radial,tau} from '../dist/src/ritual/cut-stone.mjs';
+
+test('the playing lens is nearly level, wide, and keeps the lantern and foot in frame',()=>{
+  for(const w of [1024,1280,1480]){
+    const h=720,cam=rig.camera;
+    pose(0,w,h);
+    assert.ok(Math.abs(cam.rotation.x)<.02 && cam.position.y<2.6);
+    assert.ok(cam.fov>74 && cam.fov<80);
+    const lantern=V(0,5.94,0).project(cam),foot=V(0,.09,1.93).project(cam);
+    assert.ok(lantern.y<.93&&lantern.y>.48);
+    assert.ok(foot.y>-.68&&foot.y<-.48)
+  }
+});
+
+test('all six silk fans stay in their own channels clear of the gold flowers',()=>{
+  const fans=rig.room.routes.filter(e=>e.kind===1&&e.u0===0);
+  for(const p of fans){
+    const v=p.f(0),a=Math.atan2(v.x,-v.z);
+    assert.ok(Math.abs(Math.sin(6*a))<.41 && Math.abs(v.length()-5)<.09);
+  }
+  // Test the silhouettes in projection too. A physically separate string
+  // could still cover the flower from the player’s eye.
+  for(const shot of [0,1]){
+    const cam=rig.camera;pose(shot,1280,720);
+    const silk=fans.flatMap(p=>Array.from({length:25},(_,i)=>p.f(i/24).project(cam)));
+    let gap=Infinity;
+    for(let j=0;j<12;j++){
+      const center=radial((j+.5)*tau/12,5.02,.165);
+      for(let k=0;k<48;k++){
+        const p=center.clone().add(radial(k*tau/48,.56,0)).project(cam);
+        for(const q of silk)gap=Math.min(gap,Math.hypot((q.x-p.x)*640,(q.y-p.y)*360));
+      }
+    }
+    assert.ok(gap>2.5,'projected gap '+gap)
+  }
+});
+
+test('the software basin uses the same perspective as the architectural plates',()=>{
+  const w=2160,h=w/plateAspect;
+  pose(0,w,h);
+  for(const rect of [{top:327,left:690,width:730,height:630},{top:112,left:241,width:890,height:660}]){
+    const lens=projectBasin({top:0,left:0,width:w,height:h},rect,305);
+    for(const site of [V(0,.051,0),V(-.83,.03,.43),V(.57,.061,-.79),V(0,.36,.46)]){
+      const screen=[],p=site.clone().applyMatrix4(rig.basin.matrixWorld).project(rig.camera);
+      lens(site.x,site.y,site.z,screen);
+      assert.ok(Math.abs(screen[0]*305+rect.left+rect.width/2-(1+p.x)*w/2)<.01);
+      assert.ok(Math.abs(screen[1]*305+rect.top+rect.height/2-(1-p.y)*h/2)<.01)
+    }
+  }
+});
+
+test('compact geometry keeps every musical route and trims tessellation',()=>{
+  const full=rig.room,compact=cutCourt(false,true);
+  assert.equal(compact.routes.length,full.routes.length);
+  assert.ok(compact.geometry.index.count<.71*full.geometry.index.count);
+  for(const [i,p] of compact.routes.entries())assert.ok(p.f(.44).distanceTo(full.routes[i].f(.44))<1e-7);
+  for(const g of [full.geometry,compact.geometry,rig.pedestal.geometry]){
+    const n=g.attributes.position.count;
+    assert.ok(g.index.array.every(k=>k<n));
+    for(const attr of Object.values(g.attributes))assert.ok(attr.array.every(Number.isFinite));
+  }
+  compact.geometry.dispose();
+});
+
+test('both particle layers blend into the remaining light in each colour channel',()=>{
+  const lamps=rig.world.children.find(o=>o.isPoints);
+  for(const layer of [lamps,rig.basin.children[3]]){
+    assert.equal(layer.material.blending,T.CustomBlending);
+    assert.equal(layer.material.blendSrc,T.OneMinusDstColorFactor);
+    assert.equal(layer.material.blendDst,T.OneFactor);
+    assert.ok(layer.material.fragmentShader.includes('1.-exp(-'))
+  }
+});

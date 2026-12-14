@@ -27,7 +27,8 @@ export function constellation(room,shared,tide){
   for(const [k,a,d] of [['position',xyz,3],['tint',tint,4],['shape',shape,2]])
     geometry.setAttribute(k,new T.BufferAttribute(a,d).setUsage(T.DynamicDrawUsage));
   const material=new T.ShaderMaterial({uniforms:shared,vertexShader:dustV,fragmentShader:dustF,
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    transparent:true,depthWrite:false,blending:T.CustomBlending,
+    blendSrc:T.OneMinusDstColorFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor});
   const sky=new T.Points(geometry,material);sky.frustumCulled=false;sky.renderOrder=5;
   const seeds=Array.from({length:1150},()=>[random(),random(),random(),random()]);
   const tracks=room.routes.concat(room.tracery).map(preparePath);
@@ -53,17 +54,18 @@ export function constellation(room,shared,tide){
     count=0;
     const b=tide.bloom,r=tide.resonance,power=enabled?Math.min(2.2,tide.power):0;
     for(const p of room.stars){
-      emit(p,3.3,amber,.263+.17*q.gold,1);emit(p,.91,pearl,.79+.16*q.gold)
+      emit(p,3.3,amber,.263+.17*q.gold,1);emit(p,1.01,pearl,1.21+.17*q.gold);emit(p,.48,[1,.87,.53],1.38)
     }
-    put(0,6.08,0,5.5,amber,.22+.15*r.pane.value+.26*q.dawn,1);
-    put(0,5.972,0,1.89,pearl,.48+.13*b.vault+.16*q.dawn);
+    put(0,6.08,0,5.5,amber,.18+.078*r.pane.value+.11*q.dawn,1);
+    put(0,5.972,0,1.89,pearl,.48+.11*b.vault+.19*q.dawn);
+    put(0,5.915,0,.89,[1,.81,.5],1.87+.27*q.dawn);
     put(0,5.81,0,3.25,opal,.17*q.dawn,1);
     // Individual short notes continue to pass beneath the slower response.
     for(const {p,kind,lane,u,s,k} of waypoints){
       const sun=kind===0, tint=sun||kind===2?amber:opal;
       const pulse=r.value(lane,u,kind)+(kind===2?b.vault*.54:b.trace(kind,u));
       if(pulse<.019)continue;
-      if(k>.58)emit(p,(sun?1.91:1.41)*(.58+.72*s),tint,pulse*(sun?.228:kind===1?.061:.084),1);
+      if(k>.58)emit(p,(sun?1.91:1.41)*(.58+.72*s),tint,pulse*(sun?.167:kind===1?.038:.052),1);
       if(!power)continue;
       const drift=.014+.063*s;
       put(p.x+drift*Math.cos(1.65*time+k*96),p.y+s*s*(sun?.21:.052),p.z+drift*Math.sin(1.4*time+k*96),
@@ -89,10 +91,10 @@ export function constellation(room,shared,tide){
           if(sun)p.y+=.055;
           if(roof)p.y-=.033;
           const w=glass?.097:small?.112:roof?.173:.384;
-          if(j%3===0)emit(p,w*(glass?10.7:6.8),dye,gain*(glass?.087:small?.064:.21),1);
-          if(j===0)emit(p,w*(glass?4.5:2.7),dye,gain*(glass?.24:small?.36:.84));
+          if(j%3===0)emit(p,w*(glass?10.7:6.8),dye,gain*(glass?.041:small?.044:.149),1);
+          if(j===0)emit(p,w*(glass?4.5:2.7),dye,gain*(glass?.115:small?.254:.72));
           if(!power)continue;
-          emit(p,w*(1-.41*f),dye,power*gain*(glass?.64:.88));
+          emit(p,w*(1-.41*f),dye,power*gain*(glass?.46:.82));
           if(small||glass&&j%2)continue;
           const [x,k,d,s]=seeds[(index*31+j)%seeds.length];
           const a=tau*k+2.25*u;
@@ -110,9 +112,9 @@ export function constellation(room,shared,tide){
       const second=q.roof*passing(z);
       const glint=first+second+q.dawn*.45+r.value(lane,u,2)*.55;
       const ray=.64+.36*Math.sin(time*(1.31+seed)+seed*84);
-      const level=(.17+.73*size*size)*(.37+power*glint*ray);
+      const level=(.18+.69*size*size)*(.38+power*glint*ray);
       emit(p,.024+.062*size+.045*glint,seed>.87?pearl:opal,level);
-      if(power&&size>.82)emit(p,.39+.46*seed,first>second?violet:opal,level*.18*glint,1);
+      if(power&&size>.82)emit(p,.39+.46*seed,first>second?violet:opal,level*.11*glint,1);
     }
     for(const link of room.asterisms)for(const {p,u,sector,lane} of link){
       const lag=.062*Math.sin(sector*1.61);

@@ -1,13 +1,13 @@
 import {sinEye,cosEye} from './vessel.mjs';
 // Software projection of the same indexed faces as in the hardware path.
-// The camera is orthographic, so barycentric texture interpolation is exact.
+// The main view shares the court lens. Focus keeps its orthographic macro view.
 export class MeshBuffer {
   constructor(w,h){
     this.w=w;this.h=h;
     this.depth=new Float32Array(w*h);
     this.eye=new Float32Array(3*44500);
   }
-  draw(target,body,school,optics){
+  draw(target,body,school,optics,project=null){
     const w=this.w,h=this.h,cx=w*.5,cy=h*.5,scale=Math.min(w/2.26,h/1.5);
     const depth=this.depth,out=target.data,eye=this.eye;
     depth.fill(-100);out.fill(0);
@@ -15,6 +15,7 @@ export class MeshBuffer {
     const glass=optics[0].pixels,bell=optics[1].pixels;
     for(let k=0;k<3*school.vertices;k+=3){
       const p=school.positions;
+      if(project){project(p[k],p[k+1],p[k+2],eye,k);continue}
       eye[k]=p[k];eye[k+1]=sinEye*p[k+2]-cosEye*(p[k+1]+.017);
       eye[k+2]=sinEye*p[k+1]+cosEye*p[k+2];
     }
@@ -55,8 +56,9 @@ export class MeshBuffer {
               out[p]=red*255+5;out[p+1]=green*255+9;out[p+2]=blue*255+13;
               continue;
             }
-            const px=m*.5+dim*(t*uv[2*i]+u*uv[2*l]+v*uv[2*n]);
-            const py=m*.5+dim*(t*uv[2*i+1]+u*uv[2*l+1]+v*uv[2*n+1]);
+            const w0=project?t*s[a+2]/z:t,w1=project?u*s[b+2]/z:u,w2=1-w0-w1;
+            const px=m*.5+dim*(w0*uv[2*i]+w1*uv[2*l]+w2*uv[2*n]);
+            const py=m*.5+dim*(w0*uv[2*i+1]+w1*uv[2*l+1]+w2*uv[2*n+1]);
             const q=4*((py|0)*m+(px|0)),lm=t*gain[i]+u*gain[l]+v*gain[n];
             const a0=(1-blend)*lm,a1=blend*lm;
             out[p]=glass[q]*a0+bell[q]*a1+255*red;
