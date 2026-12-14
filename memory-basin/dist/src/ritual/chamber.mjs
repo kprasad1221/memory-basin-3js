@@ -1,11 +1,12 @@
 import * as T from '../../vendor/three.module.js';
 import {cutCourt,Mason,radial,tau,V,clamp} from './cut-stone.mjs';
+import {procession} from './procession.mjs';
 import {constellation} from './constellation.mjs';
 import * as light from './light.mjs';
 import {buildVessel} from '../scene.mjs';
-// The plinth lives on the near landing. The player can rise over it and
-// descend into the space between the two nearest instruments.
-const landing=7.34, span=1.48;
+// The pendant, bowl, stone foot and outgoing ripples share a vertical axis.
+export const landing=0, span=2.48;
+const magnification=span/1.48;
 function carvePedestal(){
   const g=new Mason(),center=V(0,0,landing);
   for(const [points,id] of [
@@ -14,18 +15,18 @@ function carvePedestal(){
     [[[1.3,.7],[1.358,.735],[1.35,.77],[1.30,.787]],1]
   ])g.lathe(points,[id],132,center);
   for(let j=0;j<48;j++)g.tube(t=>radial(tau*j/48+.09*t,1.18-.32*Math.sin(t*Math.PI)+.074*t,.18+.51*t).add(center),.016,[1],13,5);
-  return g.finish()
+  return g.finish().scale(magnification,1,magnification)
 }
 export function seat(index,aspect){
   const fit=clamp((1.21-aspect)/.64);
   const portrait=Math.max(0,.49-aspect)*87;
   // x,y,z, yaw, pitch, vertical field of view
   return [
-    [0,2.50,10.48+fit*1.72,0,-.255+fit*.114,74+fit*2+portrait],
-    [0,2.11,7.16,0,.013,72+fit*10],
-    [-1.36,.49,3.28,-.24,.234,66+fit*10],
-    [.32,1.03,2.1,.06,1.059,86+fit*8],
-    [0,3.43,10.70+fit*2.42,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait]
+    [0,3.76,6.75+fit*1.85,0,-.209+fit*.12,71+fit*6+portrait],
+    [0,2.19,8.46+fit*1.74,0,.03,68+fit*11+portrait],
+    [-2.29,.63,5.64+fit*1.4,-.39,.218,69+fit*11],
+    [.32,1.79,3.76,.085,1.023,88+fit*8],
+    [0,.982+2.448*magnification,(3.36+fit*2.42)*magnification,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait]
   ][index];
 }
 export function positionCamera(cam,[x,y,z,yaw,pitch,fov],aspect){
@@ -41,6 +42,7 @@ export function chamber(field,voices,maps,small=false){
   history.magFilter=history.minFilter=T.LinearFilter;history.needsUpdate=true;
   const reflection=new T.WebGLRenderTarget(840,510,{depthBuffer:true,minFilter:T.LinearFilter});
   const shared={uVoice:{value:new T.Vector4()},uTime:{value:0},uPixels:{value:520},
+    uFront:{value:new T.Vector4()},uRise:{value:new T.Vector4()},uCrown:{value:new T.Vector4()},
     uTouch:{value:new T.Vector4()},uDrive:{value:new T.Vector4()},uHistory:{value:history}};
   const shader=(name,extra={})=>new T.ShaderMaterial({uniforms:{...shared,...extra},vertexShader:light[name+'V'],fragmentShader:light[name+'F'],side:T.DoubleSide});
   function add(name,geo,mat){const mesh=new T.Mesh(geo,mat);mesh.name=name;world.add(mesh);return mesh}
@@ -60,11 +62,11 @@ export function chamber(field,voices,maps,small=false){
   // Keep the school and its point depths in the same space as the glass.
   basin.children[2].visible=false;
   const sprite=basin.children[3].material;
-  sprite.vertexShader=sprite.vertexShader.replace('diameter*uPixels','diameter*uPixels*clamp(3.1/gl_Position.w,.38,1.38)');
+  sprite.vertexShader=sprite.vertexShader.replace('diameter*uPixels','diameter*uPixels*clamp(5.2/gl_Position.w,.38,1.38)');
   let width=0,height=0,aspect=1;
   function resize(w,h){
     width=w;height=h;aspect=w/h;
-    const ratio=Math.min(.64,(small?630:1120)/w);
+    const ratio=Math.min(.79,(small?768:1430)/w);
     reflection.setSize(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));
     shared.uPixels.value=h*.85;
     rig.resize(w,h,1);sprite.uniforms.uPixels.value=Math.min(2.5,h/870);
@@ -76,6 +78,10 @@ export function chamber(field,voices,maps,small=false){
     positionCamera(mirror,[pose[0],-pose[1],pose[2],pose[3],-pose[4],pose[5]],aspect);
     proj.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
     const r=tide.resonance,b=tide.bloom;
+    const q=procession(r);
+    shared.uFront.value.set(...q.arrival,q.t);
+    shared.uRise.value.set(q.water,q.gold,q.glass,q.roof);
+    shared.uCrown.value.set(q.violet,q.dawn,q.gain,b.choir);
     shared.uTime.value=time;
     shared.uVoice.value.set(r.light.value,r.swell.value,r.pane.value,r.glass.value);
     shared.uDrive.value.set(r.bright,tide.flow,b.head(0),b.head(1));
@@ -84,7 +90,7 @@ export function chamber(field,voices,maps,small=false){
     material.uniforms.uEye.value.copy(camera.position).sub(basin.position).multiplyScalar(1/span);
     material.uniforms.uPower.value=state.reply?tide.power:0;
     rig.update(state);
-    lights.paint(time,state.reply);
+    lights.paint(time,state.reply,q);
     world.updateMatrixWorld(true);
   }
   function render(renderer){

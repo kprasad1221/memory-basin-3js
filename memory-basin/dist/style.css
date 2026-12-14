@@ -250,12 +250,16 @@ body.in-room .guidance{bottom:calc(var(--dock) + 1.4svh)}
 @media(max-height:615px) and (min-aspect-ratio:1.3){
   body.in-room .guidance{bottom:var(--dock)}
 }
-.still-court .court{top:0;left:50%;height:100%;width:max(100%,160svh);transform:translateX(-50%);mask-image:none}
-.still-court:not(.exploring):not(.focus-mode) .vessel{top:64.5%;width:min(103vw,72svh)}
+.still-court .court{top:0;left:50%;height:100%;width:160svh;min-width:100%;transform:translateX(-50%);mask-image:none}
+.still-court:not(.exploring):not(.focus-mode) .vessel{top:63.6%;width:min(97vw,61.5svh)}
 .still-court:not(.exploring) .hall:before{background:linear-gradient(180deg,#00061277,transparent 18%,transparent 60%,#030c16b3 83%,#030b13 98%)}
 .still-court.exploring .court{transform:translate(calc(-50% + var(--panX)),var(--panY)) scale(1.16)}
 .still-court.focus-mode .court{filter:brightness(.39)}
 @media(max-width:760px){
 .still-court:not(.exploring) .court{height:86%;width:137.6svh;top:2%}
-.still-court:not(.exploring):not(.focus-mode) .vessel{top:58%;width:min(106vw,62svh)}
+.still-court:not(.exploring):not(.focus-mode) .vessel{top:56.6%;left:50%;width:min(101vw,53svh)}
+}
+
+@media(min-aspect-ratio:8/5){
+  .still-court:not(.exploring):not(.focus-mode) .vessel{width:min(38.4vw,72svh)}
 }

@@ -16,9 +16,12 @@ const rig=chamber(field,voices,[new T.Texture(),new T.Texture()]);
 const pose=(index,w=1344,h=768)=>{
   rig.resize(w,h);rig.prepare(seat(index,w/h),0,{dirty:true,memory:true,reply:true,hover:null});
 };
-test('one eye sees both the near instrument and the far stations',()=>{
+test('the bowl shares the lantern axis in the middle of the six harps',()=>{
   pose(0);
-  const p=V(0,.051,0).applyMatrix4(rig.basin.matrixWorld).project(rig.camera);
+  const center=V(0,.051,0).applyMatrix4(rig.basin.matrixWorld);
+  assert.ok(Math.hypot(center.x,center.z)<1e-6);
+  assert.ok(rig.basin.scale.x>2.35);
+  const p=center.project(rig.camera);
   assert.ok(p.y<-.15 && p.y>-.54);
   assert.ok(p.z>0 && p.z<1);
   const far=V(0,3,-10.67).project(rig.camera);
@@ -79,4 +82,65 @@ test('the rim has two moving groups of light with dark intervals between them',(
   assert.equal(total(.03),0);
   assert.ok(total(1.85)<total(1.1)*.4);
   assert.equal(total(2.02),0);
+});
+
+import {procession,fountain,crossing,wash} from '../dist/src/ritual/procession.mjs';
+import {preparePath,follow} from '../dist/src/ritual/constellation.mjs';
+import {Resonance} from '../dist/src/resonance.mjs';
+
+test('a single real strike lights water, walks, forks and glass in order and returns to dark',()=>{
+  const r=new Resonance(),ink=new Ink(32),zero={kick:0,key:0,hi:0,lead:0,bass:0,flux:0};
+  const to=target=>{
+    while(r.time+STEP*.5<target)r.tick({time:r.time+STEP,hand:0},ink,zero);
+    return procession(r)
+  };
+  assert.equal(to(1).gain,0);
+  r.enter(-.5,1,true);
+  const wake=to(1.65);
+  assert.ok(wake.water>.89&&wake.gold===0&&wake.glass===0);
+  const notes=r.carrier;
+  r.enter(.64,.79,true);
+  const path=to(2.72);
+  assert.equal(r.carrier,notes);
+  assert.ok(path.gold>.91&&path.glass===0&&wash(path,0,.59)>wash(path,0,.94));
+  const fork=to(3.97);
+  assert.ok(fork.glass>.96&&fork.violet>.62&&fork.dawn===0);
+  const crown=to(5.43);
+  assert.ok(crown.dawn>.95&&crown.violet===0&&crown.gold===0);
+  assert.equal(to(1+crossing+.15).gain,0);
+  assert.equal(r.carrier,null);
+  r.enter(0,.99);assert.ok(to(7.1).gain>.88);r.reset();assert.equal(procession(r).gain,0)
+});
+test('the star map contains twelve constellations and follows the real curved glass',()=>{
+  assert.equal(rig.room.asterisms.length,12);
+  assert.ok(rig.room.asterisms.every(g=>g.length===8));
+  assert.equal(rig.room.starsInGlass.length,1416);
+  const pt=V(0,0,0);
+  for(const [i,line] of rig.room.routes.concat(rig.room.tracery).entries()){
+    const path=preparePath(line,i);
+    for(let k=0;k<=36;k++){
+      const u=path.u0+(path.u1-path.u0)*k/36;
+      follow(path,u,pt);
+      assert.ok(pt.distanceTo(line.f(k/36))<.032,'missed path '+i+' at '+k);
+    }
+  }
+});
+test('droplets follow continuous arcs and land at the water plane',()=>{
+  const seeds=[[.5,.62,.26,.8]];
+  const point=t=>{
+    let result=null;
+    fountain(procession({time:t,carrier:{t:0,strength:1}}),seeds,(x,y,z,a)=>{assert.ok(y>=1.115&&a>=0);result=V(x,y,z)});
+    return result
+  };
+  assert.equal(point(0),null);
+  const a=point(.29),b=point(.30),c=point(.31);
+  assert.ok(a&&b&&c&&a.y<b.y&&b.y<c.y);
+  assert.ok(Math.abs((a.y+c.y-2*b.y)+9.81*.01*.01)<1e-7);
+  assert.equal(point(1.56),null);
+});
+test('all tour poses clear the bowl and the central plinth',()=>{
+  for(const aspect of [1.95,1.6,.46])for(let i=0;i<5;i++){
+    const [x,y,z]=seat(i,aspect);
+    assert.ok(Math.hypot(x,z)>2.6&&y>0)
+  }
 });

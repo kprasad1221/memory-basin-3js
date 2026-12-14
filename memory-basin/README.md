@@ -1,6 +1,6 @@
 # Memory Basin · The Stellar Tide Court
 
-A playable study from New Atlantis by Pixel Rhythms Labs. Take the seat between the gold walks. Touch a note and follow its light across the room.
+A playable study from New Atlantis by Pixel Rhythms Labs. The basin rests at the meeting point of twelve gold walks. Touch a note and follow its light across the room.
 
 ## Play locally
 
@@ -40,6 +40,26 @@ The studio edition uses a separate recording and per-stem analysis. This public 
 - [Gökay Fem’s image-to-sculpt](../skills/image-to-sculpt/SKILL.md) supplies the camera and silhouette check. The procedural room uses multiple surfaces and open arches. The single-subject hull pipeline was not run on the building. [outline.py](tools/outline.py) uses the original `i2s.geom.iou` on a manually annotated basin contour.
 - [Gökay Fem’s shader-skills](https://github.com/gokayfem/shader-skills/tree/6b5b79a60355a65126fede68501b22306bfc43be/skills/shader-art-coding) supplies [water optics](dist/src/ritual/water.mjs) under the [MIT notice](dist/vendor/LICENSE-gokayfem.txt). The pool uses finite-depth wave slopes, dielectric Fresnel, refracted path length and RGB absorption. The caustic pattern and scattering are art-directed approximations.
 - [Cymatic Ink](https://github.com/kprasad1221/pixel-rhythms-visual-music-skills/tree/f3d38fd4d2e3da7f0ff7094824efce905ade601d/studies/memory-basin) provides the prior instrument and pinned visual dependencies. [Living Particles](https://github.com/kprasad1221/Living-Particles-3js) and [Jellyfish Palace](https://github.com/kprasad1221/jellyfish-palace-3js) informed the palettes, gate shapes and response filters. See notices under dist/vendor and dist/assets.
+
+## From a strike to the stars
+
+The bowl and the pendant now share the court’s central axis. Press **N** in silence. The first impact should be legible on the water before you see any response from the ceiling. Repeat with music, then try Waterline and Vault. If you already ran setup for the earlier study, run `python tools/prepare.py --refresh` once to rebuild the four rendered views.
+
+| Elapsed time | What to follow |
+| --- | --- |
+| 0–1.4 s | A fan of droplets falls back into the basin. The outward ripple meets blue light coming in through the channels. |
+| 0.9–2.5 s | A broad amber tail picks out the carved flowers. A second wave moves from the lantern toward the violet tips of the glass. |
+| 2–3.8 s | The lower strings gather light. The pulse fans out again at each fork, with each strand arriving slightly later than its neighbor. |
+| 3.3–5.28 s | Turquoise travels back through the ribs. Eight stars in each of twelve panes mark the way to the central light. The long response subsides. |
+
+[procession.mjs](dist/src/ritual/procession.mjs) gives the long response to the first qualifying attack or hand strike. The other notes keep their independent, shorter replies. Each new long response needs another attack. A seek or reset clears the previous one. Its duration, direction and color changes are composed. The onset, strength, short replies, water pressure, hand and musical part envelopes come from the player or recording.
+
+### Gökay Fem studies
+
+- [Impact splash crown](https://github.com/gokayfem/glsl-studies/blob/main/liquids/lib/01_impact_splash_crown.glsl) and [fountain](https://github.com/gokayfem/shader-skills/blob/6b5b79a60355a65126fede68501b22306bfc43be/worlds/landscape-engine/crates/solstice-render/particles/fountain.particles) informed the staggered launch angles, gravity and separate mist. The real-time crown in this scene consists of droplets.
+- [Orb trail](https://github.com/gokayfem/glsl-studies/blob/main/vfx_palette/lib/05_arcane_homing_orb_trail.glsl) informed the wake. Each point samples the leading bead’s position at an earlier time on the actual curve of a rib or walk.
+- [Sympathetic strings](https://github.com/gokayfem/glsl-studies/blob/main/resonance/lib/05_a_row_of_sympathetic_strings.glsl) suggested the small differences in arrival time between neighboring strands. The local envelopes follow a recorded attack or a finger on the glass.
+- [Motes](https://github.com/gokayfem/shader-skills/blob/6b5b79a60355a65126fede68501b22306bfc43be/worlds/landscape-engine/crates/solstice-render/particles/motes.particles) informed the glints in the vertical beam. [Height fog](https://github.com/gokayfem/shader-skills/blob/6b5b79a60355a65126fede68501b22306bfc43be/skills/shader-art-coding/glsl/volume.glsl) is used under the same MIT notice as the water. [haze.mjs](dist/src/ritual/haze.mjs) adds an approximation of the pendant shaft along each camera ray. The water mirror renders the room from below, then a second pass bends that reflection with six sets of waves.
 
 ## Look closely
 

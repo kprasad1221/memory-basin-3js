@@ -1,79 +1,157 @@
 import * as T from '../../vendor/three.module.js';
-import {radial,tau,rand,V,clamp} from './cut-stone.mjs';
+import {tau,rand,V,clamp} from './cut-stone.mjs';
 import {dustV,dustF} from './light.mjs';
-const amber=[1,.52,.125],pearl=[1,.84,.47],opal=[.052,.88,1],blue=[.16,.63,1];
-const fleck=[.034,1,.798],seaGlass=[.024,.82,.714];
+import {fountain,passing,procession} from './procession.mjs';
+import {fade} from '../bloom.mjs';
+const amber=[1,.464,.083],pearl=[1,.79,.37],opal=[.046,.77,1],blue=[.033,.387,1],aqua=[.014,1,.845];
+const fleck=[.034,1,.798],seaGlass=[.024,.82,.714],violet=[.46,.29,1];
 const head=(d,width)=>Math.exp(-((d/width)**2));
-// The paths are sampled on the same curves that carry the glass and gold.
-// Sampling once keeps the 3D mote positions stable through camera moves.
+
+// Sample the same curves that carry the glass, water, and gold. The short
+// transport table allows continuous motion across tube tessellation edges.
+export function preparePath(line,index){
+  const {kind,lane,u0=0,u1=1,sector=0}=line;
+  const count=kind===1?22:kind===2?37:66;
+  const sites=Array.from({length:count+1},(_,i)=>line.f(i/count));
+  return {kind,lane,u0,u1,sector,sites,index,lag:kind===2?.04*Math.sin(sector*1.55):kind===1?.021*Math.sin(index*1.73):.012*Math.cos(index*1.7)};
+}
+const point=V(0,0,0);
+export function follow(path,u,out){
+  const {sites,u0,u1}=path,n=sites.length-1;
+  const x=clamp((u-u0)/(u1-u0))*n,i=Math.min(n-1,Math.floor(x));
+  return out.copy(sites[i]).lerp(sites[i+1],x-i);
+}
 export function constellation(room,shared,tide){
-  const random=rand(121),capacity=12600,geometry=new T.BufferGeometry();
+  const random=rand(121),capacity=22400,geometry=new T.BufferGeometry();
   const xyz=new Float32Array(capacity*3),tint=new Float32Array(capacity*4),shape=new Float32Array(capacity*2);
   for(const [k,a,d] of [['position',xyz,3],['tint',tint,4],['shape',shape,2]])
     geometry.setAttribute(k,new T.BufferAttribute(a,d).setUsage(T.DynamicDrawUsage));
   const material=new T.ShaderMaterial({uniforms:shared,vertexShader:dustV,fragmentShader:dustF,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending});
   const sky=new T.Points(geometry,material);sky.frustumCulled=false;sky.renderOrder=5;
-  const seeds=Array.from({length:2700},()=>[random(),random(),random(),random()]);
-  const tracks=[];
-  for(const line of room.routes){
-    const {kind,lane,u0=0,u1=1}=line;
-    const samples=kind===0?46:kind===1?7:28;
-    for(let i=0;i<samples;i++){
-      const d=(i+random())/samples;
-      tracks.push({x:line.f(d),kind,lane,u:u0+(u1-u0)*d,s:random(),k:random()});
+  const seeds=Array.from({length:1150},()=>[random(),random(),random(),random()]);
+  const tracks=room.routes.concat(room.tracery).map(preparePath);
+  const waypoints=[];
+  for(const {kind,lane,u0,u1,sites,index} of tracks){
+    if(kind===3 || index>=room.routes.length)continue;
+    const stride=kind===1?4:kind===0?2:3;
+    for(let i=0;i<sites.length;i+=stride){
+      const d=i/(sites.length-1);
+      waypoints.push({p:sites[i],kind,lane,u:u0+(u1-u0)*d,s:random(),k:random()});
     }
   }
   let count=0;
-  function emit(p,w,c,g,layer=0){
+  function put(x,y,z,w,c,g,layer=0){
     if(g<.003||count>=capacity)return;
-    xyz[count*3]=p.x;xyz[count*3+1]=p.y;xyz[count*3+2]=p.z;
-    tint.set(c,count*4);tint[count*4+3]=g;
+    const i=3*count,j=4*count;
+    xyz[i]=x;xyz[i+1]=y;xyz[i+2]=z;
+    tint[j]=c[0];tint[j+1]=c[1];tint[j+2]=c[2];tint[j+3]=g;
     shape[count*2]=w;shape[count*2+1]=layer;count++;
   }
-  function paint(time,enabled){
+  const emit=(p,w,c,g,layer=0)=>put(p.x,p.y,p.z,w,c,g,layer);
+  function paint(time,enabled,q=procession(tide.resonance)){
     count=0;
-    const b=tide.bloom,r=tide.resonance,power=enabled?tide.power:0;
-    // Emission from the lit oil and crystal stays when the sparks are muted.
+    const b=tide.bloom,r=tide.resonance,power=enabled?Math.min(2.2,tide.power):0;
     for(const p of room.stars){
-      emit(p,2.6,amber,.28,1);emit(p,.69,pearl,.76)
+      emit(p,3.3,amber,.263+.17*q.gold,1);emit(p,.91,pearl,.79+.16*q.gold)
     }
-    emit(V(0,6.08,0),5.5,amber,.19+.25*r.pane.value,1);
-    emit(V(0,5.972,0),1.65,pearl,.72+.26*b.vault);
-    for(let k=0;k<17;k++){
-      const y=k*.35;
-      emit(V(0,y,0),4.4-.34*y,[.59,.79,.83],.045+.019*r.pane.value,1)
-    }
-    for(const {x,kind,lane,u,s,k} of tracks){
+    put(0,6.08,0,5.5,amber,.22+.15*r.pane.value+.26*q.dawn,1);
+    put(0,5.972,0,1.89,pearl,.48+.13*b.vault+.16*q.dawn);
+    put(0,5.81,0,3.25,opal,.17*q.dawn,1);
+    // Individual short notes continue to pass beneath the slower response.
+    for(const {p,kind,lane,u,s,k} of waypoints){
       const sun=kind===0, tint=sun||kind===2?amber:opal;
-      const pulse=r.value(lane,u,kind)+(kind===2?b.vault*.6:b.trace(kind,u));
-      if(pulse<.022)continue;
-      if(k>.62)emit(x,(sun?1.43:1.15)*(.63+.61*s),tint,pulse*(sun?.174:.071),1);
+      const pulse=r.value(lane,u,kind)+(kind===2?b.vault*.54:b.trace(kind,u));
+      if(pulse<.019)continue;
+      if(k>.58)emit(p,(sun?1.91:1.41)*(.58+.72*s),tint,pulse*(sun?.228:kind===1?.061:.084),1);
       if(!power)continue;
-      const value=power*pulse;
-      const jitter=.023+.077*s;
-      const p=V(x.x+jitter*Math.cos(7*time+k*96),x.y+s*s*(sun?.21:.057),x.z+jitter*Math.sin(6*time+k*96));
-      emit(p,.044+.194*k*k,tint,value*(.24+s));
+      const drift=.014+.063*s;
+      put(p.x+drift*Math.cos(1.65*time+k*96),p.y+s*s*(sun?.21:.052),p.z+drift*Math.sin(1.4*time+k*96),
+        .056+.157*k*k,tint,power*pulse*(.18+.71*s));
     }
-    if(power){
-      // A comb of short highlights on an actual travelling wavefront.
-      for(const e of r.events){
-        const age=r.time-e.t;
-        if(age<0||age>1.35)continue;
-        const radius=.095+age*3.72;
-        const v=e.strength*power*Math.min(1,age*3.7)*clamp((1.32-age)*3.1);
-        for(let i=0;i<226;i++){
-          const [s,k,d]=seeds[i],a=i*tau/226+e.id*.73;
-          const p=radial(a,radius+s*.067,.049+k*k*.083);
-          emit(p,.113+.17*d,opal,v*(.23+.31*k));
-          if(i%5===0)emit(p,.64+.52*s,blue,v*.104,1)
+    // Leading bead, broad air light, then an age-parametrized wake. Every
+    // tail position is the head's actual earlier position on that branch.
+    if(q.gain){
+      const energies=[q.gold,q.glass,q.roof,q.water];
+      for(const path of tracks){
+        const {kind,u0,u1,index,lag}=path,small=kind===2&&index>=room.routes.length;
+        const front=(kind===3?(q.t-.41)/.98:q.arrival[kind])-lag;
+        if(front<u0||front>u1+.52||energies[kind]<.006)continue;
+        const sun=kind===0,glass=kind===1,roof=kind===2;
+        const dye=sun?amber:glass?aqua:roof?pearl:blue;
+        const stride=glass?9:small?7:26;
+        for(let j=0;j<stride;j++){
+          const f=j/stride,u=front-f*(small?.18:.445);
+          if(u<u0||u>u1)continue;
+          const gain=energies[kind]*(roof?.22+.53*(1-u):1)*fade(0,.056,Math.min(u-u0,u1-u))*(1-f)**1.8;
+          if(gain<.008)continue;
+          const p=follow(path,u,point);
+          if(sun)p.y+=.055;
+          if(roof)p.y-=.033;
+          const w=glass?.097:small?.112:roof?.173:.384;
+          if(j%3===0)emit(p,w*(glass?10.7:6.8),dye,gain*(glass?.087:small?.064:.21),1);
+          if(j===0)emit(p,w*(glass?4.5:2.7),dye,gain*(glass?.24:small?.36:.84));
+          if(!power)continue;
+          emit(p,w*(1-.41*f),dye,power*gain*(glass?.64:.88));
+          if(small||glass&&j%2)continue;
+          const [x,k,d,s]=seeds[(index*31+j)%seeds.length];
+          const a=tau*k+2.25*u;
+          const radius=(.022+f*.22)*(.37+d);
+          put(p.x+Math.sin(a)*radius,p.y+(.42-x)*radius,p.z+Math.cos(a)*radius,
+              .033+.095*s,dye,power*gain*(.34+.96*d));
         }
       }
-      for(let i=0;i<625;i++){
-        const [s,k,d,j]=seeds[i+432];
-        const y=.4+d*4.9;
-        const p=radial(s*tau+.018*time,1.58+7.38*k,y+.12*Math.sin(1.3*time+i));
-        emit(p,.036+.054*j, j>.43?pearl:blue,power*(.12+.29*r.glass.value)*(.62+.38*Math.sin(i+time*1.6)));
+    }
+    // Star points are fixed in the glass. A slow wave uncovers them from
+    // the boss out, then the arcades return the light from the outside in.
+    for(const {p,u,lane,size,sector,seed} of room.starsInGlass){
+      const z=q.arrival[2]-u-.044*Math.sin(1.55*sector)-seed*.056;
+      const first=q.violet*passing((q.t-1.18)*.86-(1-u));
+      const second=q.roof*passing(z);
+      const glint=first+second+q.dawn*.45+r.value(lane,u,2)*.55;
+      const ray=.64+.36*Math.sin(time*(1.31+seed)+seed*84);
+      const level=(.17+.73*size*size)*(.37+power*glint*ray);
+      emit(p,.024+.062*size+.045*glint,seed>.87?pearl:opal,level);
+      if(power&&size>.82)emit(p,.39+.46*seed,first>second?violet:opal,level*.18*glint,1);
+    }
+    for(const link of room.asterisms)for(const {p,u,sector,lane} of link){
+      const lag=.062*Math.sin(sector*1.61);
+      const z=(q.t-1.25)*.817-(1-u)-lag;
+      const glow=q.violet*passing(z)+q.roof*passing(q.arrival[2]-u+lag);
+      const energy=(glow+.54*r.value(lane,u,2))*power;
+      emit(p,.113+.43*energy,u>.61?pearl:opal,.19+.86*energy,3);
+      emit(p,.57+.24*energy,glow>.58?pearl:blue,energy*.23,1);
+    }
+    if(power){
+      fountain(q,seeds,(x,y,z,v,k,s,i)=>{
+        put(x,y,z,.055+.127*k,opal,power*v*(.57+.39*s));
+        if(!(i%7))put(x,y,z,.83+.48*s,aqua,power*v*.075,1)
+      });
+      put(0,1.24,0,3.32,aqua,q.water*power*.62,1);
+      // Short, fine horizontal trains cross the water between the plinth
+      // and root line. The second train follows each ring slightly later.
+      for(const e of r.events){
+        const age=r.time-e.t;
+        if(age<.09||age>1.26)continue;
+        const radius=2.12+(age-.09)*3.04;
+        const v=e.strength*power*fade(.1,.34,age)*(1-fade(.61,1.26,age));
+        for(let i=0;i<314;i++){
+          const [s,k,d]=seeds[i],a=i*tau/314+e.id*.73;
+          const dist=radius+.041*Math.sin(a*12+age*3.1)-s*s*.26;
+          const x=Math.sin(a)*dist,z=-Math.cos(a)*dist;
+          put(x,.065+k*k*.067,z,.107+.199*d,opal,v*(.19+.29*k));
+          if(i%4===0)put(x,.075,z,.74+.54*s,blue,v*.126,1)
+        }
+      }
+      // Motes crossing the lamp shaft pick up its colour, slowing as they rise.
+      for(let i=0;i<763;i++){
+        const [s,k,d,j]=seeds[i];
+        const y=.58+d*4.94+.13*Math.sin(.64*time+i);
+        const a=tau*s+time*(.016+.018*d)+.083*Math.cos(y+time*.39+i);
+        const radius=.154+8.16*k+.147*Math.sin(a*5+time*.36);
+        const glint=(.5+.5*Math.sin(i+time*(.87+j)))*(.21+.22*r.glass.value+.41*q.dawn);
+        const k1=head(radius,1.72);
+        put(Math.sin(a)*radius,y,-Math.cos(a)*radius,.031+.083*j,j>.49?pearl:opal,power*glint*(.29+.99*k1));
       }
     }
     for(const attr of Object.values(geometry.attributes)){attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true;}

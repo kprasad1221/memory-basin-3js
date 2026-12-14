@@ -186,7 +186,7 @@ export class Tide {
     for(const a of this.arcs)if(this.time-a.start<a.life)this.arcs[n++]=a;
     this.arcs.length=n;
   }
-  get running(){return this.bloom.active||this.resonance.running||this.held||this.sprays.length>0||this.echo[0]>.003||this.echo[1]>.003||this.paths.length>0||this.arcs.length>0||this.crest>.002||this.sky>.002;}
+  get running(){return this.bloom.active||!!this.resonance.carrier||this.resonance.running||this.held||this.sprays.length>0||this.echo[0]>.003||this.echo[1]>.003||this.paths.length>0||this.arcs.length>0||this.crest>.002||this.sky>.002;}
   landings(emit){
     let n=0;
     for(let i=this.sprays.length-1;i>=0&&n<4;i--){

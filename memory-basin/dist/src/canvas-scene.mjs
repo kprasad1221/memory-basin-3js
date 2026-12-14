@@ -1,3 +1,5 @@
+import {fountain,procession} from './ritual/procession.mjs';
+import {rand} from './ritual/cut-stone.mjs';
 import {rimLight} from './ritual/constellation.mjs';
 import {Vessel,sinEye,cosEye} from './vessel.mjs';
 import {School} from './school.mjs';
@@ -11,6 +13,8 @@ function fetchImage(src) {
 export async function createCanvasScene(mount,field,voices,invalidate) {
   const maps=await Promise.all(MATERIALS.map(m=>fetchImage('./assets/'+m.map+'.webp')));
   const body=new Vessel(field,true),school=new School();
+  const random=rand(121),drops=Array.from({length:410},()=>[random(),random(),random(),random()]);
+  const mist=[.058,.71,1];
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   const atlas=new Map();
   function sprite(tint,reflection){
@@ -86,6 +90,11 @@ export async function createCanvasScene(mount,field,voices,invalidate) {
           ctx.drawImage(sprite(tint,reflection),px-rad,py-hh,rad*2,hh*2);
         };
         for(const args of q)emit(...args);
+        const response=procession(tide.resonance);
+        fountain(response,drops,(x,y,z,g,k,s,i)=>{
+          emit(x/2.48,(y-.982)/2.48,z/2.48,g*tide.power,9+15*k,mist);
+          if(i%4===0)emit(x/2.48,(y-.982)/2.48,z/2.48,g*.13*tide.power,85,mist)
+        });
         const surface=body.particles(emit);
         field.threads.visit(current,+memory,surface);
         rimLight(tide,surface);

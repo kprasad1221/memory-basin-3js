@@ -71,7 +71,7 @@ export class Mason {
 export function cutCourt(pathsOnly=false){
   const skip=()=>{};
   const g=pathsOnly?{tube:skip,lathe:skip,block:skip,grid:skip,ring:skip,finish:skip}:new Mason();
-  const rnd=rand(),routes=[],stars=[];
+  const rnd=rand(),routes=[],stars=[],tracery=[];
   const brass=[1],slate=[0],dark=[9];
   const N=18,da=tau/N;
   // Continuous back vault. The holes between pillars remain open to the sky.
@@ -141,6 +141,8 @@ export function cutCourt(pathsOnly=false){
     const tip=way(.856,0,.164);
     g.tube(t=>radial(a+t*tau,.38+.149*Math.sin(t*tau*8),.002).add(tip),.022,t=>[4,lane,.8+.19*t,1],108,5);
     g.tube(t=>radial(a+t*tau,.19,.001).add(tip),.017,[4,lane,.88,1],30,5);
+    // Match the water alleys between neighbouring causeways.
+    tracery.push({kind:3,lane,f:t=>radial(a-tau/24,8.86-5.65*t,.063)});
     routes.push({lane,kind:0,f:t=>t<.81?way(t,0,.20):way(t,0,.2).lerp(radial(a,3.12,.06),(t-.81)/.19)})
   }
   // The central lantern and a nested rim of pierced gold.
@@ -150,7 +152,7 @@ export function cutCourt(pathsOnly=false){
     g.tube(t=>radial(a+t*.013,6.29+.36*t,5.25+.101*t),.019,i%7===0?[7]:brass,3,4);
   }
   const dome=(a,r,y=0)=>radial(a,r,5.49+1.16*(1-(r/6.24)**2)+y);
-  const L=12;
+  const L=12,starsInGlass=[],asterisms=[];
   for(let i=0;i<L;i++){
     const a=i*tau/L,angle=t=>a+.092*Math.sin(Math.PI*t);
     const lane=Math.sin(a)<0?(Math.cos(a)<0?0:1):(Math.cos(a)<0?3:2);
@@ -161,11 +163,35 @@ export function cutCourt(pathsOnly=false){
       g.tube(t=>leaf(t,s,-.04),t=>.037+.065*(1-t)**2,t=>[6,lane,1-t,1],48,7);
       for(let j=0;j<4;j++){
         const a=.10+j*.19;
-        g.tube(t=>leaf(a+.205*t,s*Math.pow(t,.76),-.027),t=>.007+.014*(1-t),brass,16,4);
+        g.tube(t=>leaf(a+.205*t,s*Math.pow(t,.76),-.027),t=>.009+.014*(1-t),t=>[6,lane,1-a-.205*t,.38],16,5);
       }
     }
     g.tube(t=>leaf(t,0,-.04),t=>.012+.092*(1-t)**3,t=>[6,lane,1-t,.7],44,6);
-    routes.push({lane,kind:2,f:t=>leaf(1-t,1,-.11)});
+    for(const s of [-1,0,1])routes.push({lane,kind:2,f:t=>leaf(1-t,s,-.105),sector:i});
+    // Thread a separate star path through each cell. Leave the edges to
+    // the brass. A small offset keeps the constellation beneath the glass.
+    for(const s of [-1,1])for(let j=0;j<4;j++){
+      const a=.10+j*.19;
+      const f=t=>leaf(a+.205*(1-t),s*Math.pow(1-t,.76),-.061);
+      tracery.push({lane,kind:2,u0:1-a-.205,u1:1-a,f,sector:i});
+    }
+    // From each outer junction, eight stars on a bending strand connect
+    // to the lantern. The 3D threads float just below the leaded window.
+    const path=[];
+    for(let k=0;k<8;k++){
+      const u=.078+.109*k;
+      const v=.54*Math.sin(k*1.85+i*1.4)*Math.sin(Math.PI*u);
+      path.push({p:leaf(1-u,v,-.157),u,sector:i,lane})
+    }
+    asterisms.push(path);
+    for(let k=1;k<path.length;k++){
+      const a=path[k-1],b=path[k];
+      g.tube(t=>lerp(a.p,b.p,t),.0061,t=>[10,lane,mix(a.u,b.u,t),i],5,4)
+    }
+    for(let k=0;k<118;k++){
+      const v=rnd()*1.88-.94,t=.044+.896*rnd();
+      starsInGlass.push({p:leaf(t,v,-.058),u:1-t,lane,sector:i,size:rnd(),seed:rnd()});
+    }
   }
   for(const [r,h,w] of [[.82,6.47,.045],[.68,6.39,.072],[.5,6.25,.042],[.31,6.11,.035]])g.ring(r,h,w,[6,1,.98,1]);
   g.lathe([[.005,5.97],[.14,6.12],[.4,6.29],[.58,6.46],[.7,6.59],[.02,6.66]],[7],48);
@@ -213,5 +239,5 @@ export function cutCourt(pathsOnly=false){
         t=>.013+.032*(1-t)**2,.55,1,.9)
     }
   }
-  return {geometry:g.finish(),routes,stars}
+  return {geometry:g.finish(),routes,stars,tracery,starsInGlass,asterisms}
 }

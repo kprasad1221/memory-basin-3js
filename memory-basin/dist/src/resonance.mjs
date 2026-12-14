@@ -4,6 +4,7 @@ import {envelope} from './shared/gestures.mjs';
 import {VisualLag} from './shared/visual-lag.mjs';
 import {ramps} from './shared/take-a.mjs';
 import {bakeRows,toSRGB8} from './shared/palette.mjs';
+import {crossing} from './ritual/procession.mjs';
 import {STEP} from './field.mjs';
 
 const unit = x => Math.max(0,Math.min(1,x));
@@ -28,13 +29,16 @@ export class Resonance {
   reset(){
     for(const g of [this.light,this.swell,this.pane,this.glass])g.reset();
     this.data.fill(0);this.history.fill(0);this.frame=0;
-    this.events=[];this.count=0;this.next=0;this.time=0;
+    this.carrier=null;this.events=[];this.count=0;this.next=0;this.time=0;
     this.bright=this.ripple=this.pitch=this.chime=this.reverb=0;
   }
   enter(side,strength,hand=false,beat=60/144){
     if(!hand && this.time<this.next)return;
     const n=this.count++,t=this.time;
     const lane=hand ? (side<-.32?0:side<0?1:side<.32?2:3) : [1,2,0,3][n%4];
+    if(!this.carrier && (hand||strength>.42)){
+      this.carrier={t,id:n,lane,strength:hand?.79+.21*unit(strength):unit(strength)};
+    }
     const delay=beat*1.25;
     this.events.push({id:n,lane,t,strength:unit(strength),hand,
       answer:{parent:n,start:t+delay,level:unit(strength)*(hand?1:.94)}});
@@ -43,6 +47,7 @@ export class Resonance {
   }
   tick(tide,ink,{kick,key,hi,lead,bass,flux}){
     const time=this.time=tide.time, hand=tide.hand;
+    if(this.carrier && time-this.carrier.t>=crossing)this.carrier=null;
     this.light.step(unit(.76*bass+.35*ink.kick+.65*hand),STEP);
     this.swell.step(unit(bass+.64*hand),STEP);
     this.pane.step(unit(.93*ink.pad+.44*key+.47*hand),STEP);

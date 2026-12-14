@@ -4,18 +4,19 @@
 import * as T from '../../vendor/three.module.js';
 import {cutCourt,radial,tau} from './cut-stone.mjs';
 import {seat,positionCamera} from './chamber.mjs';
+import {procession,wash,passing} from './procession.mjs';
 import {gaze} from './perform.mjs';
 
 export function createStillCourt(image,canvas,tide){
   document.body.classList.add('still-court');
   const parent=image.parentElement,ctx=canvas.getContext('2d');
   const lens=new T.PerspectiveCamera(60,1.6,.045,98);
-  const paths=cutCourt(true).routes;
+  const room=cutCourt(true),paths=room.routes.concat(room.tracery);
   const cameras=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let current=-1,last=-100,dx=0,dy=0;
   const H=900,W=1440;
   canvas.width=W;canvas.height=H;
-  const [sun,moon,pearl]=['255,162,57','69,232,255','221,249,255'].map(c=>{
+  const [sun,moon,pearl,iris,azure]=['255,162,57','69,232,255','221,249,255','132,64,255','29,149,255'].map(c=>{
     const im=document.createElement('canvas');im.width=im.height=96;
     const ct=im.getContext('2d'),g=ct.createRadialGradient(48,48,0,48,48,48);
     for(const [x,alpha] of [[0,1],[.12,.77],[.32,.49],[.67,.108],[1,0]])g.addColorStop(x,'rgba('+c+','+alpha+')');
@@ -27,19 +28,37 @@ export function createStillCourt(image,canvas,tide){
     if(v.z<0||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1)return null;
     return [(v.x+1)*W/2,(1-v.y)*H/2,r]
   }
+  // A projected reflection or distant spark must disappear behind the
+  // bowl in the two touring views where the bowl is in the background.
+  function occluded(p){
+    if(current!==1&&current!==2)return false;
+    const a=lens.position;
+    const x=p.x-a.x,z=p.z-a.z;
+    const nearest=Math.min(1,Math.max(0,-(x*a.x+z*a.z)/(x*x+z*z+.0001)));
+    const h=a.y+(p.y-a.y)*nearest;
+    return h<1.12 && Math.hypot(a.x+x*nearest,a.z+z*nearest)<(h>.75?2.48:2.02);
+  }
   function preset(i){
     positionCamera(lens,seat(i,1.6),1.6);
     const sampled=[];
     for(const [id,line] of paths.entries()){
       const {kind,lane,u0=0,u1=1}=line;
-      if(kind===1 && id%3)continue;
-      const n=kind===1?21:46;
+      if(kind===1 && id%5)continue;
+      // At the apex 96 filigree paths converge. Their warm fine lines are
+      // already in the WebP. Project only the central veins and their stars.
+      if(kind===2 && (id>=room.routes.length||id%3!==1))continue;
+      const n=kind===1?16:kind===2?17:kind===3?26:32;
       for(let j=0;j<=n;j++){
-        const t=j/n,pt=project(line.f(t));
+        const t=j/n,v=line.f(t),pt=occluded(v)?null:project(v);
         if(pt)sampled.push({p:pt,kind,lane,u:u0+(u1-u0)*t,seed:Math.sin(id*48+j*67)});
       }
     }
-    return sampled
+    const stars=[];
+    for(const line of room.asterisms)for(const {p,u,sector,lane} of line){
+      const pt=project(p);
+      if(pt)stars.push({pt,u,lane,lag:.062*Math.sin(sector*1.61)});
+    }
+    return {sampled,stars}
   }
   function pan(){
     parent.style.setProperty('--panX',dx+'px');parent.style.setProperty('--panY',dy+'px');
@@ -53,7 +72,7 @@ export function createStillCourt(image,canvas,tide){
   function dot([x,y,s],sprite,diameter,power){
     if(power<=.008)return;
     ctx.globalAlpha=Math.min(1,power);
-    const size=Math.max(1.8,Math.min(375,s*diameter));
+    const size=Math.max(1.8,Math.min(265,s*diameter));
     ctx.drawImage(sprite,x-size*.5,y-size*.5,size,size);
   }
   function view(i){
@@ -64,36 +83,63 @@ export function createStillCourt(image,canvas,tide){
     last=-100;canvas.dataset.mode='rendered';
   }
   return {view,render(now,on,force){
-    if(!force&&now-last<40)return;last=now;
+    if(!force&&now-last<22)return;last=now;
     ctx.clearRect(0,0,W,H);
-    const r=tide.resonance,b=tide.bloom;
+    const r=tide.resonance,b=tide.bloom,q=procession(r);
     if(!r.running&&!b.active&&!tide.running)return;
     const power=on?tide.power:0,t=reduced.matches?0:tide.time;
     ctx.globalCompositeOperation='lighter';
-    for(const {p,kind,lane,u,seed} of cameras[current]){
-      const energy=r.value(lane,u,kind)+(kind===2?b.vault*.52:b.trace(kind,u));
+    for(const {pt,u,lane,lag} of cameras[current].stars){
+      const light=q.violet*passing((q.t-1.25)*.817-1+u-lag)+q.roof*passing(q.arrival[2]-u+lag);
+      dot(pt,q.violet>q.dawn?iris:moon,.86,.24*light);
+      dot(pt,pearl,.076,power*(.59*light+.37*r.value(lane,u,2)));
+    }
+    for(const {p,kind,lane,u,seed} of cameras[current].sampled){
+      if(kind===3){
+        const e=q.water*passing((q.t-.41)/.98-u);
+        dot(p,azure,1.08,e*.36);dot(p,moon,.33,e*.33);continue;
+      }
+      const energy=r.value(lane,u,kind)+(kind===2?b.vault*.52:b.trace(kind,u))+wash(q,kind,u);
+      if(kind===2){
+        // Fade the halo where the angular spacing becomes sub-pixel.
+        const density=1-u*.91;
+        dot(p,iris,1.16,q.violet*.084*density);
+        dot(p,moon,1.11,q.dawn*.095*density);
+        dot(p,sun,.49,.114*energy*density);
+        dot(p,pearl,.049,.47*power*energy*density);
+        continue;
+      }
       if(energy<.026)continue;
-      const g=kind===0?sun:kind===1?moon:pearl;
-      dot(p,g,kind===1?.49:1.01,energy*(kind===1?.09:.121));
+      const g=kind===0?sun:moon;
+      dot(p,g,kind===1?.53:1.06,energy*(kind===1?.074:.201));
       if(power){
-        dot(p,g,.106,energy*.73*power);
+        dot(p,g,.124,energy*.65*power);
         if(seed>.18){
-          const q=[p[0]+.058*p[2]*Math.cos(4*t+seed*32),p[1]-.113*p[2]*seed,p[2]];
+          const q=[p[0]+.058*p[2]*Math.cos(1.67*t+seed*32),p[1]-.113*p[2]*seed,p[2]];
           dot(q,pearl,.068,energy*power*(.45+.33*seed));
         }
       }
     }
-    for(const e of r.events){
-      const age=r.time-e.t;if(age<.025||age>1.25)continue;
-      const amp=.54*e.strength*Math.sin(age/1.25*Math.PI)*power;
-      for(let k=0;k<160;k++){
-        const a=tau*k/160;
-        const q=project(radial(a,.095+age*3.72,.08+.03*Math.cos(k*14)));
-        if(q){dot(q,moon,.33,.37*amp);dot(q,pearl,.081,amp)}
+    function ring(radius,amp){
+      if(current===3||amp<.01||radius<2.16||radius>7.4)return;
+      for(let k=0;k<153;k++){
+        const a=tau*k/153;
+        const v=radial(a,radius+.051*Math.sin(12*a+t),.079+.022*Math.cos(k*14));
+        if(occluded(v))continue;
+        const p=project(v);
+        if(p){dot(p,azure,.66,.23*amp);dot(p,moon,.246,.67*amp);dot(p,pearl,.081,.73*amp)}
       }
     }
+    ring(2.11+5.17*(q.t-.28),q.water);
+    for(const e of r.events){
+      const age=r.time-e.t;if(age<.1||age>1.25)continue;
+      ring(1.84+age*3.04,.5*e.strength*Math.sin(age/1.25*Math.PI)*power);
+    }
     const pendant=project(radial(0,0,6.02));
-    if(pendant)dot(pendant,sun,5.73,.34*(r.pane.value+b.vault));
+    if(pendant){
+      dot(pendant,sun,3.58,.21*(r.pane.value+b.vault)+.105*q.dawn);
+      dot(pendant,moon,2.01,.13*q.dawn);
+    }
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }};
 }
