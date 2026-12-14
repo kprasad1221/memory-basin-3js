@@ -89,7 +89,7 @@ void main(){
     col+=honey*oil*(.39+key*.23)+ice*pool*(.02+.067*strength);
     if(p.y<.172&&p.y>.028&&r<9.) {
       float w=history(sin(a)<0.?(abs(sin(a))>.65?0.:1.):(abs(sin(a))>.65?3.:2.),(9.02-r)/4.68).r;
-      col+=honey*(.19*w+.104*uTouch.y);
+      col+=honey*(.26*w+.104*uTouch.y)+vec3(.04,.025,.012);
     }
     if(r>10.8)col*=.59;
   }else if(id<2.5||id>7.5){
@@ -104,20 +104,24 @@ void main(){
     float n=strata(q*.77+strata(q*1.16+.024*uTime)*1.04);
     float vein=bell((n-.55)*32.);
     float w=starfield(q,.9)+.52*starfield(q,4.7);
-    vec3 glass=mix(vec3(.031,.082,.242),vec3(.049,.52,.62),smoothstep(.18,.79,n));
-    glass=mix(glass,vec3(.59,.73,.99),.7*smoothstep(.53,.92,n)+.10*vein);
+    vec3 glass=mix(vec3(.058,.096,.215),vec3(.071,.59,.58),smoothstep(.18,.79,n));
+    glass=mix(glass,vec3(.52,.82,.92),.7*smoothstep(.53,.92,n)+.10*vein);
     float note=uVoice.z*.55+.7*uTouch.w+history(l,1.-u).b*.43;
-    col=glass*(.79+.14*edge+.51*note)+w*moon+honey*.21*vein;
+    float pane=bell((v-.25*sin(u*8.))*2.75)*(.25+.75*note);
+    col=glass*(.74+.14*edge+.54*note)+w*moon+honey*.21*vein;
+    col+=vec3(.03,.192,.15)*pane+vec3(.11,.075,.04)*edge;
+    col+=honey*bell((abs(v)-.84)*81.)*.3;
     col+=vec3(.12,.42,.43)*bell((u-.38)*3.)*note+moon*.16*bell(edge*17.);
     col+=vec3(.58,.66,.99)*.39*pow(1.-u,4.);
   }else if(id<4.5){
     float sun=h.r+.96*uTouch.y*bell((u-uDrive.z)*4.);
-    col=vec3(.48,.35,.172)*(.76+.36*grain)+vec3(1.,.85,.48)*(.16*cut+.47*spec);
+    col=vec3(.572,.427,.221)*(.76+.36*grain)+vec3(1.,.85,.48)*(.16*cut+.47*spec);
     col+=(honey*1.25+vec3(.16,.18,.21))*sun*v+honey*.205*uVoice.x;
   }else if(id<5.5){
     float arc=h.g+uTouch.z*(.12+bell((u-uDrive.w)*5.));
     col=mix(vec3(.235,.47,.52),vec3(.84,.967,.99),.23+.43*rim+.29*cut);
     col*=v*(.93+.19*key+.19*uVoice.w);
+    if(v<.65)col+=vec3(.012,.083,.113)*cut+moon*.22*rim;
     col+=vec3(.65,1.,1.)*arc+moon*.38*spec;
   }else if(id<6.5){
     col=mix(vec3(.34,.16,.055),vec3(.94,.719,.39),.65*cut+.48*key+.17*grain);
@@ -182,7 +186,7 @@ void main(){
   float edge=bell((d-3.72+.053*sin(a*13.+t))*19.);
   float jet=bell((d-3.55)*2.4)*pow(sat(cos(a*8.+3.14159)),9.);
   float gold=history(sin(a)<0.?1.:2.,sat((9.-d)/5.6)).r;
-  col+=ice*((root*.29+edge*.16)*(1.38*front+1.54*uTouch.x)+.56*jet*(.44+uVoice.w));
+  col+=vec3(.19,.96,1.)*((root*.227+edge*.106)*(1.24*front+1.38*uTouch.x)+.44*jet*(.44+uVoice.w));
   col+=ice*.19*bell((d-4.83)*5.)*swell+honey*gold*.25*bell((d-4.3)*4.);
   col+=vec3(.13,.19,.23)*bell(p.x*.98)*(.39+.6*vein);
   gl_FragColor=vec4(soft(col),1.);
@@ -210,9 +214,9 @@ vec3 band(float d,float w,float k){
   float line=filament(d,.00135);
   float facing=smoothstep(-.07,.25,u);
   float fringe=bell((u-.34)*5.8);
-  vec3 shell=mix(vec3(.015,.35,.364),vec3(.415,.179,.35),.26+.24*sin(k+u*4.));
-  vec3 col=bell((u-.47)*1.72)*(shell*1.23+fringe*vec3(.39,.174,.188)+facing*ice*.078);
-  col+=vec3(1.,.712,.335)*(.36*bell(d*104.)+.84*line);
+  vec3 shell=mix(vec3(.053,.35,.327),vec3(.563,.223,.347),.337+.29*sin(k+u*4.));
+  vec3 col=bell((u-.47)*1.72)*(shell*1.12+fringe*vec3(.38,.224,.158)+facing*ice*.054);
+  col+=vec3(1.,.705,.299)*(.42*bell(d*104.)+.84*line);
   return col;
 }
 void main(){
@@ -241,7 +245,7 @@ void main(){
   vec3 R=reflect(-V,N);
   float F=fresnelDielectric(dot(N,V),1.,1.333);
   float path=.143/max(.1,-refract(-V,N,1./1.333).y);
-  vec3 trans=beerTransmittance(vec3(2.6,.91,.23),path);
+  vec3 trans=beerTransmittance(vec3(1.26,.91,.48),path);
   vec2 q=disk+grad*(.103+uMusic.x*.08)+wave.yz*.29;
   float s=length(q),ang=atan(q.y,q.x);
   float flow=uDrive.y;
@@ -261,11 +265,16 @@ void main(){
   col+=band(b-.825-.022*uVoice.y,.088,phase+1.3)*.91;
   float cell=sin(ang*49.+.67*sin(ang*9.+s*8.)+s*2.3);
   float links=filament(cell-.944*sin(s*17.+.27*opal),.038);
-  col+=vec3(.35,.213,.084)*links*smoothstep(.23,.78,s)*(.65+.34*sin(ang*3.+1.));
+  col+=vec3(.495,.30,.117)*links*smoothstep(.16,.67,s)*(.71+.24*sin(ang*3.+1.));
+  // Fine brass partitions tuck in at the crest of each band.
+  float rib=ang*37.+.46*opal+.28*sin(ang*12.+s*27.);
+  float loop=cos(32.*(b-.609));
+  float edge=filament(sin(rib)-.9*loop,.023);
+  col+=vec3(.354,.229,.131)*edge*smoothstep(.11,.57,s)*(.64+.25*sin(rib));
   float glint=pow(sat(cos(ang+2.29+.21*sin(s*13.+flow))),49.);
   float caustic=bell((s-.864)*22.)*(.43+uTide.x+.26*uMusic.z);
-  col+=ice*(.11*caustic+.27*ripple*bell((s-.88)*32.))*uPower;
-  col+=vec3(.72,.99,.96)*(stain.g*.28+.07*stain.a*uMemory);
+  col+=vec3(.04,1.,.87)*(.047*caustic+.074*ripple*bell((s-.88)*32.))*uPower;
+  col+=vec3(.72,.99,.96)*(stain.g*.149+.057*stain.a*uMemory);
   col+=vec3(1.,.81,.6)*glint*(.21+.83*col.g);
   vec3 bellmetal=texture2D(uBell,clamp(.5+q*vec2(.5,-.5),.003,.997)).rgb;
   vec3 petals=vec3(.54,.42,.25)*bell(5.*(abs(cos(ang*6.))-.53-s*.23));

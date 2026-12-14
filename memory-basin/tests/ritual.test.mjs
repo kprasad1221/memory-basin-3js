@@ -58,3 +58,25 @@ test('no trains in silence, a localized onset, a trailing arc after release, the
   for(let i=0;i<140;i++)tick();
   assert.equal(readings(),0)
 });
+test('the rim has two moving groups of light with dark intervals between them',()=>{
+  // A single isolated event, divided into twelve sectors around the water.
+  // At 0.3 s the groups are at opposite sides. Roughly a quarter turn
+  // later, the same sides have gone dark and a reflected arc has moved on.
+  function sectors(time){
+    const readings=Array(12).fill(0);
+    const source={resonance:{time,events:[{lane:0,t:0,strength:.87}]},power:1};
+    rimLight(source,(x,y,z,v,size,color,kind)=>{
+      if(kind===2)readings[(Math.round(Math.atan2(z,x)*6/Math.PI)+12)%12]+=v;
+    });
+    return readings;
+  }
+  const first=sectors(.3),later=sectors(1.1);
+  for(const i of [1,7]){
+    assert.ok(first[i]>1 && first[i+3]<first[i]*.05);
+    assert.ok(later[i+3]>1 && later[i]<later[i+3]*.05);
+  }
+  const total=t=>sectors(t).reduce((a,b)=>a+b,0);
+  assert.equal(total(.03),0);
+  assert.ok(total(1.85)<total(1.1)*.4);
+  assert.equal(total(2.02),0);
+});

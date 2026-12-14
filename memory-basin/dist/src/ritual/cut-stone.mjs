@@ -176,7 +176,7 @@ export function cutCourt(pathsOnly=false){
     const a=(j+.5)*tau/8,lane=Math.sin(a)<0?(Math.abs(Math.sin(a))>.65?0:1):(Math.abs(Math.sin(a))>.65?3:2);
     if(Math.cos(a)<-.9)continue; // open the player’s entrance
     const core=radial(a,5.77,2.83);
-    
+
     const delta=.09*Math.sin(3*a);
     const line=(f,w,u0,u1,gain=1,n=25)=>{
       g.tube(f,w,t=>[5,lane,mix(u0,u1,t),gain],n,5);
@@ -186,19 +186,28 @@ export function cutCourt(pathsOnly=false){
       const s=k/8,x=s*1.34;
       const root=radial(a,3.77-.45*s*s+rnd()*.19,.006,x);
       line(bez(root,radial(a,4.25,.92,x*.55+delta),radial(a,5.04,2.45,x*.11+delta),core),
-        t=>.005+.013*(1-t)**8+.017*t**5,0,.55,.73+.24*rnd(),21)
+        t=>.006+.014*(1-t)**8+.024*t**5,0,.55,.73+.24*rnd(),21)
     }
     for(const s of [-1,0,1]){
       const end=radial(a+s*.237,6.35,5.33);
+      // A sheet of coloured glass between the outer strings makes
+      // the high fork legible when the light reaches it.
+      const high=(t,u)=>{
+        const k=u*6-3,o=k*.052;
+        const v=bez(core,radial(a,6.04,3.50,s*.23+o*.25),
+          radial(a+s*.237,6.03,3.02+.17*k,o*.81),end.clone().add(radial(a,0,-.03,o)))(t);
+        return v.add(radial(a,.067*Math.sin(t*Math.PI)*Math.sin(u*Math.PI),0))
+      };
+      g.grid(27,8,high,(t,u)=>[5,lane,.55+.45*t,.24+.38*Math.pow(Math.abs(u*2-1),3)]);
       for(let k=-3;k<=3;k++){
         const o=k*.052;
         line(bez(core,radial(a,6.04,3.50,s*.23+o*.25),radial(a+s*.237,6.03,3.02+.17*k,o*.81),end.clone().add(radial(a,0,-.03,o))),
-          t=>.008+.022*(t**4+(1-t)**5),.55,1,.94)
+          t=>(k===0?.016:Math.abs(k)===3?.021:.006)+.028*(t**4+(1-t)**5),.55,1,k===0?1.24:.89)
       }
       if(s){
         const second=radial(a+s*.216,6.06,4.38);
         line(bez(second,radial(a+s*.285,6.2,4.91),radial(a+s*.31,6.26,5.12),radial(a+s*.448,6.37,5.32)),
-          t=>.011+.02*Math.sin(Math.PI*t),.78,1,.63);
+          t=>.018+.023*Math.sin(Math.PI*t),.78,1,.69);
       }
       if(s)line(bez(core,radial(a,6.2,3.54,s*.51),radial(a+s*.20,7.33,4.30),radial(a+s*.31,8.98,5.17)),
         t=>.013+.032*(1-t)**2,.55,1,.9)

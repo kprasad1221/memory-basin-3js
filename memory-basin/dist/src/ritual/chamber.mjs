@@ -22,7 +22,7 @@ export function seat(index,aspect){
   // x,y,z, yaw, pitch, vertical field of view
   return [
     [0,2.50,10.48+fit*1.72,0,-.255+fit*.114,74+fit*2+portrait],
-    [0,1.62,6.27,0,.216,87+fit*7],
+    [0,2.11,7.16,0,.013,72+fit*10],
     [-1.36,.49,3.28,-.24,.234,66+fit*10],
     [.32,1.03,2.1,.06,1.059,86+fit*8],
     [0,3.43,10.70+fit*2.42,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait]

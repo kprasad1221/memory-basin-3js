@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {radial,tau,rand,V,clamp} from './cut-stone.mjs';
 import {dustV,dustF} from './light.mjs';
 const amber=[1,.52,.125],pearl=[1,.84,.47],opal=[.052,.88,1],blue=[.16,.63,1];
+const fleck=[.034,1,.798],seaGlass=[.024,.82,.714];
 const head=(d,width)=>Math.exp(-((d/width)**2));
 // The paths are sampled on the same curves that carry the glass and gold.
 // Sampling once keeps the 3D mote positions stable through camera moves.
@@ -64,8 +65,8 @@ export function constellation(room,shared,tide){
         for(let i=0;i<226;i++){
           const [s,k,d]=seeds[i],a=i*tau/226+e.id*.73;
           const p=radial(a,radius+s*.067,.049+k*k*.083);
-          emit(p,.113+.17*d,opal,v*(.27+.38*k));
-          if(i%5===0)emit(p,.64+.52*s,blue,v*.16,1)
+          emit(p,.113+.17*d,opal,v*(.23+.31*k));
+          if(i%5===0)emit(p,.64+.52*s,blue,v*.104,1)
         }
       }
       for(let i=0;i<625;i++){
@@ -89,16 +90,25 @@ export function rimLight(tide,visit){
     const age=r.time-e.t;
     if(age<0||age>1.97)continue;
     const level=clamp((age-.067)*4)*clamp((1.97-age)*1.59)*e.strength*tide.power;
-    for(let j=0;j<212;j++){
-      const a=j*tau/212,k=(j*.61803398875)%1,p=(j*.324718)%1;
-      const phase=Math.cos(a*2.-age*4.27+e.lane*1.53);
-      const v=level*(.094+.94*head(phase-1,.41))*(.26+.83*k);
-      if(v<.025)continue;
-      const d=.827+.055*p+.024*Math.cos(a*11+age*6);
+    // Stable sites along the lip. The wave reveals little groups of
+    // beads at different depths, carrying a broader reflected glow.
+    for(let j=0;j<139;j++){
+      const k=(j*.61803398875)%1,p=(j*.324718)%1;
+      const zeta=Math.sin(342.56*j+3.31)*19.75;
+      const u=zeta-Math.floor(zeta);
+      const a=(j+.98*u)*tau/139;
+      const phase=Math.cos(a*2.-age*3.54+e.lane*1.53);
+      const peak=head(phase-1,.40);
+      const v=level*(.009+peak)*(.25+.97*u*u)*(.76+.44*Math.sin(j*7.78+age*9));
+      if(v<.016)continue;
+      const d=.793+.09*p+.029*Math.cos(a*11+age*6);
       const x=Math.cos(a)*d,z=Math.sin(a)*d;
-      visit(x,.061+.018*k*k,z,v,5+9*p,opal,2);
-      if(j%4===0)visit(x,.065,z,v*.48,31+14*p,opal,1);
-      if(k>.82)visit(x,.067,z,v*.69,7,pearl,2);
+      visit(x,.059+.037*k*k,z,v*1.89,13+22*u,fleck,2);
+      visit(x,.059,z,v*.53,42+39*p,seaGlass,1);
+      if(k>.57){
+        visit(x,.063+.039*k*k,z,v*.9,7+8*k,pearl,2);
+        visit(x*.968,.065,z*.968,v*.46,16,fleck,2);
+      }
     }
   }
 }
