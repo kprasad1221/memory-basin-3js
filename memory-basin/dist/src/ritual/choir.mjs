@@ -1,5 +1,6 @@
 // The chambers are numbered from the far arch, clockwise in plan.
 // Use the same positions, timing and light paths for both display modes.
+import {arrivalOf} from '../arrival.mjs';
 import {tau,radial,clamp,rand} from './masonry.mjs';
 import {fade,gauss} from '../bloom.mjs';
 import {procession} from './procession.mjs';
@@ -56,13 +57,14 @@ export function choirPose(tide,clock,q=procession(tide.resonance)){
     const swing=.313*sin(flow)+.124*cos(.77*clock+seed)-.078*sin(phase-1.03)*right;
     const off=[0,.32,.0,-.16,-.47,-.58,-.31,-.16,-.03,0][Math.min(bay,bays-bay)]*(bay>9?-1:1);
     const x=age?stripe*(1.057+.19*cos(flow))+.52*swing+.43*off:-.163*right+swing+off;
-    const y=[2.46,1.77,2.83][age]+[.322,.39,.45][age]*sin(flow*.94+seed)+
+    const entry=arrivalOf(bay,age,tide.roomAge);
+    const y=-.67*(1-entry)+[2.46,1.77,2.83][age]+[.322,.39,.45][age]*sin(flow*.94+seed)+
       .152*sin(phase-.94)+(.28+.095*age)*w.lift+.064*flicker;
     const depth=[11.52,12.67,13.31][age]+.29*sin(clock*.55+seed);
     const base=radial(az,depth,y,x);
     const slope=.382*cos(flow)+.19*sin(seed)+.252*right+.094*sin(phase-.5);
     const amount=(age===0?1:age===1?.77:.61)*(bay===0?1-.91*hush:1);
-    const level=amount*(.506+.113*q.gain+.084*b.choir+.206*glow+.313*w.reply+.223*flicker+.17*r.pane.value);
+    const level=entry*amount*(.506+.113*q.gain+.084*b.choir+.206*glow+.313*w.reply+.223*flicker+.17*r.pane.value);
     const side=.5+.43*sin(az)+.084*cos(seed);
     return {base,width,az,roll:slope,pitch:.365+.208*cos(flow*.59)+.085*sin(seed),
       phase,squeeze:.143*stroke+.054*pulse,level,blue:clamp(side),warm:clamp(1.37*w.reply+.31*flicker),bay};
@@ -122,11 +124,12 @@ export function stream(choir,q,clock,power,put){
       const pulse=life*power*(.541+.79*wave)*gate(v,0,.11,.67,1);
       const x=anchor.x+.048*cos(11*seed+clock)*v;
       const z=anchor.z+.053*sin(14*wave+clock)*v;
-      for(let n=0;n<=8;n++){
-        const h=d-.063*n;
-        if(h>=0)put(x,anchor.y-h,z,.167-.011*n,n?orchid:lilac,pulse*(1-n/9)**1.56);
+      for(let n=0;n<=12;n++){
+        const h=d-.047*n;
+        if(h>=0)put(x,anchor.y-h,z,.162-.007*n,n?orchid:lilac,1.26*pulse*(1-n/13)**1.41);
       }
-      put(x,anchor.y-d,z,.76,violet,.47*pulse,1);
+      put(x,anchor.y-d,z,.839,violet,.521*pulse,1);
+      put(x,anchor.y-d,z,.376,lilac,.858*pulse,4);
     }
     // A loose second plane of bubbles makes the depth of the window
     // visible on either side of the taller strings of pearls.
@@ -149,8 +152,8 @@ export function stream(choir,q,clock,power,put){
         const p=radial(a,10.68-(.407+.193*v**6)*cos(strand*.54),h,(.4+.13*v**6)*sin(strand*.54));
         const fall=gauss((q.t-.59-lag-.841*(1-v))*5);
         const rise=gauss((q.t-1.42-lag-.77*v)*4.3);
-        place(p,.157,peach,fall*power*pulse*.79);
-        place(p,.196,water,rise*power*pulse*.79);
+        place(p,.195,peach,fall*power*pulse*1.21);
+        place(p,.245,water,rise*power*pulse*1.23);
         if(n%4===0)place(p,1.13,water,.212*rise*pulse);
       }
     }

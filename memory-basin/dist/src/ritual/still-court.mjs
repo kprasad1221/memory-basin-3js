@@ -6,6 +6,7 @@ import {cutCourt,radial,tau} from './cut-stone.mjs';
 import {seat,positionCamera} from './chamber.mjs';
 import {procession,wash,passing} from './procession.mjs';
 import {plateAspect} from './projection.mjs';
+import {currents,pendant as spiral} from './currents.mjs';
 import {windows} from './window.mjs';
 import {gaze} from './perform.mjs';
 
@@ -98,10 +99,24 @@ export function createStillCourt(image,canvas,tide){
     ctx.globalCompositeOperation='screen';
     if(current!==3)drawWindows(tide,q,reduced.matches?0:now*.001,power,cameras[current].mask);
     if(quiet){ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return}
+    if(power&&q.gain){
+      const p=new T.Vector3();
+      const catchLight=(x,y,z,width,tint,strength,layer)=>{
+        if(strength<.118)return;
+        p.set(x,y,z);
+        if(occluded(p))return;
+        const pt=project(p);if(!pt)return;
+        const sprite=tint[2]<.4?sun:tint[0]>.7?iris:tint[1]>.7?moon:azure;
+        dot(pt,sprite,width*.78,strength*(layer===1?.51:.79));
+        if(layer===3)dot(pt,pearl,width*.207,strength*.83);
+      };
+      if(current!==3)currents(q,power,catchLight);
+      spiral(q,power,catchLight);
+    }
     for(const {pt,u,lane,lag} of cameras[current].stars){
       const light=q.violet*passing((q.t-1.25)*.817-1+u-lag)+q.roof*passing(q.arrival[2]-u+lag);
       dot(pt,q.violet>q.dawn?iris:moon,.86,.24*light);
-      dot(pt,pearl,.076,power*(.59*light+.37*r.value(lane,u,2)));
+      dot(pt,pearl,.139,power*(.81*light+.43*r.value(lane,u,2)));
     }
     for(const {p,kind,lane,u,seed} of cameras[current].sampled){
       if(kind===3){
@@ -112,15 +127,15 @@ export function createStillCourt(image,canvas,tide){
       if(kind===2){
         // Fade the halo where the angular spacing becomes sub-pixel.
         const density=1-u*.91;
-        dot(p,iris,1.16,q.violet*.084*density);
-        dot(p,moon,1.11,q.dawn*.095*density);
+        dot(p,iris,1.36,q.violet*.173*density);
+        dot(p,moon,1.42,q.dawn*.162*density);
         dot(p,sun,.49,.114*energy*density);
         dot(p,pearl,.049,.47*power*energy*density);
         continue;
       }
       if(energy<.026)continue;
       const g=kind===0?sun:moon;
-      dot(p,g,kind===1?.53:1.06,energy*(kind===1?.062:.156));
+      dot(p,g,kind===1?.63:1.06,energy*(kind===1?.137:.178));
       if(power){
         dot(p,g,.124,energy*.47*power);
         if(seed>.18){

@@ -1,3 +1,4 @@
+import {roomTone,prepareTide} from './room-tone.mjs';
 import {buildMix,periodFor} from './tide-mix.mjs';
 import {Score, WIDTH, fromMix} from './score.mjs';
 const TRACKS = {score:'./assets/moon-pool.wav'};
@@ -44,6 +45,7 @@ export class BandMeter {
 export class BasinAudio {
   constructor(player) {
     this.player = player;
+    this.tone=prepareTide();
     this.meter = new BandMeter();
     this.upload = null;
     this.usingFile = false;
@@ -55,7 +57,7 @@ export class BasinAudio {
     this.resetMeter();
     this.loading=Promise.resolve();
   }
-  async unlock() {
+  async unlock(gesture=true) {
     if (!this.context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) throw new Error('This browser cannot open a live audio output.');
@@ -80,7 +82,33 @@ export class BasinAudio {
       const binWidth = this.context.sampleRate / this.analyser.fftSize;
       this.bins = BANDS.map(([lo, hi]) => [Math.max(1, Math.round(lo / binWidth)), Math.min(this.spectrum.length - 1, Math.round(hi / binWidth))]);
     }
-    if (this.context.state !== 'running') await this.context.resume();
+    if (gesture && this.context.state !== 'running') await this.context.resume();
+  }
+  async arrive(gesture=false){
+    await this.unlock(gesture);
+    const samples=await this.tone;
+    if(!this.ambience){
+      this.ambience=roomTone(this.context,this.master,samples);
+      this.tone=null;
+      this.ambience(this.player.paused?1:0);
+    }
+    return this.context.state==='running';
+  }
+  // The tap rings on its own path while the old recording fades down.
+  // Bring the new downbeat in through the same filters as the original.
+  fadeSong(level,seconds){
+    if(!this.bus)return;
+    const gain=this.bus.gain,t=this.context.currentTime;
+    if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(t);
+    else{const value=gain.value;gain.cancelScheduledValues(t);gain.setValueAtTime(value,t)}
+    gain.linearRampToValueAtTime(level,t+seconds);
+  }
+  async startSong(){
+    const resuming=this.unlock();
+    this.fadeSong(0,.004);
+    const song=this.player.play();
+    await Promise.all([resuming,song]);
+    this.fadeSong(1,.38);
   }
   async toggle() {
     await this.unlock();

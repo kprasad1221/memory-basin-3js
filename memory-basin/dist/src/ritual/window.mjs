@@ -95,7 +95,11 @@ export function windows(ctx,lens,project,dot,light){
         const p=project(v.set(x,y,z));
         if(!p)return;
         const sprite=c[2]<.4?sun:c[1]>.85?moon:c[1]>.46?pearl:iris;
-        dot(p,sprite,w*(halo?.98:.79),intensity*(halo?.82:.87));
+        if(halo===4){
+          ctx.globalAlpha=Math.min(1,intensity*.92);
+          const h=Math.max(3,w*p[2]);
+          ctx.drawImage(pearl,p[0]-.074*h,p[1]-.51*h,h*.148,h);
+        }else dot(p,sprite,w*(halo?.98:.79),intensity*(halo?.82:.87));
       });
       ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-in';
       ctx.drawImage(mask,0,0,ctx.canvas.width,ctx.canvas.height);

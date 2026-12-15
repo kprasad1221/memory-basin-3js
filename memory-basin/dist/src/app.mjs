@@ -1,3 +1,4 @@
+import {Arrival} from './arrival.mjs';
 import {phases} from './bloom.mjs';
 import {Tide} from './tide.mjs';
 import {GestureLoop,periodFor,sweep} from './tide-mix.mjs';
@@ -15,9 +16,13 @@ const fileInput=$('#file'), sourceSelect=$('#source'), seek=$('#seek');
 const field=new WaterField(), voices=new BasinVoices(field), clock=new FixedClock();
 const ink=field.ink=new Ink(), threads=field.threads=new Threads();
 const audio=new BasinAudio(player);
+const arrival=new Arrival(),dots=$('#beats');
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const ritualSource='score',crestTime=16;
 const tide=field.tide=new Tide(), loop=new GestureLoop();
 let court=null;
 const growth=tide.bloom;
+tide.resonance.scale=.57;
 const repeat=$('#repeat'),guide=$('#guide span');
 const isPlaying=()=>!player.paused&&!player.ended;
 function say(s){if(guide.textContent!==s)guide.textContent=s;}
@@ -25,8 +30,13 @@ function promptHand(){
   repeat.hidden=!loop.saved||!isPlaying();
   repeat.setAttribute('aria-pressed',String(loop.repeating));
   repeat.querySelector('span').textContent=loop.repeating?'Stop loop':'Loop gesture';
-  if(growth.level>0&&(!loop.repeating||!isPlaying()))say(phases[growth.level]+(growth.level<5&&!growth.contact?'  ·  Hold to deepen':''));
-  else if(!isPlaying())say('Tap to play  ·  Hold to raise the Bell Vault');
+  const hint=arrival.hint;
+  dots.hidden=!hint||loop.repeating||!!loop.saved;
+  dots.classList.toggle('quick',arrival.stage===1);
+  for(let i=0;i<3;i++)dots.children[i].classList.toggle('lit',i<arrival.hits);
+  if(!dots.hidden && !(growth.contact&&growth.level>=2))say(hint);
+  else if(growth.level>0&&(!loop.repeating||!isPlaying()))say(phases[growth.level]+(growth.level<5&&!growth.contact?'  ·  Hold to deepen':''));
+  else if(!isPlaying())say('Touch the glass  ·  Hold to raise the Bell Vault');
   else if(loop.repeating)say('Repeating every '+(audio.source==='bell'?Math.round(loop.saved.period/periodFor(audio.source))+' beats':loop.saved.period.toFixed(1)+' s'));
   else if(loop.saved)say('Draw again or repeat this stroke');
   else say('Hold to raise the Bell Vault  ·  Sweep to shape the music');
@@ -47,7 +57,11 @@ function moveStroke(p,auto=false){
   tide.move(p.x,p.z);state.hover=p;force=true;
 }
 function endStroke(auto=false){
-  if(!auto)loop.end(player.currentTime,periodFor(audio.source));
+  if(!auto){
+    const take=loop.drawing;
+    if(arrival.stage===1&&take&&(drag?.distance||0)<.047&&player.currentTime-take.start<.43)loop.clear();
+    else loop.end(player.currentTime,periodFor(audio.source));
+  }
   audio.mix?.release();tide.release();state.hover=null;force=true;
   promptHand();
 }
@@ -70,8 +84,14 @@ repeat.addEventListener('click',()=>{
   if(tide.held)endStroke(true);
   loop.toggle(player.currentTime);promptHand();
 });
-player.addEventListener('pause',()=>{stopHand();audio.resetMix();promptHand();});
-player.addEventListener('play',promptHand);
+player.addEventListener('pause',()=>{
+  stopHand();audio.resetMix();audio.ambience?.(0);armSequence(false);
+});
+player.addEventListener('play',()=>{
+  if(arrival.stage===0||arrival.stage===-1)armSequence();
+  promptHand();
+});
+player.addEventListener('playing',()=>audio.ambience?.(0,.45));
 window.addEventListener('blur',stopHand);
 const state={look:0,memory:true,reply:true,hover:null};
 let scene, force=true, drag=null, lastFrame=0, hideVesselAt=Infinity;
@@ -112,7 +132,75 @@ async function manual(x,z,velocity=.82,angle=-2.33) {
     await audio.pluck(x,z,velocity);
   } catch(e){notify(e.message||'The audio output could not be opened.');}
 }
-function singleNote(){press({x:-.065,z:.025},false);void manual(-.065,.025,.95,-2.33);}
+// The media clock changes at the crest, but the water, glass and school
+// should remember the six notes. A user seek still clears their history.
+let crestTimer=0,jumping=false;
+function cancelJump(){
+  clearTimeout(crestTimer);crestTimer=0;jumping=false;
+  audio.fadeSong(1,.07);
+}
+function armSequence(restart=false){
+  cancelJump();
+  const position=player.currentTime;
+  const phase=audio.source!==ritualSource?-1:player.paused?
+    (restart&&position<.1?0:-1):position<crestTime?1:2;
+  arrival.reset(phase);promptHand();
+}
+function changePhrase(step){
+  growth.awaken(step);force=true;
+  if(!still.matches)$('#guide').animate?.([
+    {color:'#fffce7',textShadow:'0 0 14px #fff0ad',transform:'scale(1.042)'},
+    {color:'#e7eff0',textShadow:'0 1px 10px #02111f',transform:'scale(1)'}
+  ],{duration:640,easing:'ease-out'});
+  if(step===1){
+    void audio.startSong().catch(error=>{
+      cancelJump();arrival.reset();promptHand();
+      notify(error.message||'Tap the water to try again.');
+    });
+  }else{
+    // Let the striker speak through the cut. Only the recording is faded.
+    if(player.currentTime>=crestTime||player.paused)return;
+    audio.fadeSong(0,.076);
+    crestTimer=setTimeout(()=>{
+      crestTimer=0;
+      if(player.paused||audio.source!==ritualSource||player.currentTime>=crestTime){
+        cancelJump();return;
+      }
+      jumping=true;loop.clear();audio.resetMeter();audio.resetMix();
+      try{player.currentTime=crestTime}
+      catch{cancelJump();armSequence();return}
+      if(!player.seeking)finishJump();
+    },82);
+  }
+  promptHand();
+}
+function finishJump(){
+  if(!jumping)return;
+  jumping=false;audio.fadeSong(1,.19);
+  updateTransport();promptHand();
+}
+function noteAt(p,hold){
+  press(p,hold);
+  const step=arrival.tap(performance.now()*.001);
+  if(step)changePhrase(step);
+  else promptHand();
+}
+function singleNote(){
+  noteAt({x:-.065,z:.025},false);
+  void manual(-.065,.025,.95,-2.33);
+}
+function beginContact(p,id){
+  const mix=isPlaying();
+  drag={id,point:p,lastNote:performance.now(),distance:0,mix};
+  noteAt(p,true);
+  if(mix){
+    startStroke(p);
+    void audio.pluck(p.x,p.z,.64).catch(e=>notify(e.message));
+  }else{
+    state.hover=p;force=true;
+    void manual(p.x,p.z,.84,Math.atan2(p.z,p.x));
+  }
+}
 
 // Keep the transport-driven score separate from the original, playable glass taps.
 function advance(dt,input,echo) {
@@ -158,6 +246,15 @@ function frame(now) {
   const elapsed=lastFrame?Math.max(0,(now-lastFrame)*.001):1/60;
   lastFrame=now;
   const dt=Math.min(.5,elapsed);
+  if(ready){
+    tide.roomAge+=dt;
+    const intensity=arrival.stage===0?.57:arrival.stage===1?.81:1;
+    const target=Math.max(intensity,growth.force);
+    tide.resonance.scale+=(target-tide.resonance.scale)*(1-Math.exp(-dt*3.8));
+    if(arrival.stage===1&&player.currentTime>=crestTime){arrival.reset(2);promptHand()}
+    if(arrival.expire(now*.001))promptHand();
+    if(tide.roomAge>=7.39 && tide.roomAge<16.25&&still.matches)force=true;
+  }
   advanceContact();
   const wasActive=field.running||ink.running||threads.running||tide.running;
   if(isPlaying()&&!player.seeking&&!drag){
@@ -171,7 +268,7 @@ function frame(now) {
     else if(next && (next.start||!tide.held))startStroke(next,true);
     else if(next)moveStroke(next,true);
   }
-  if(tide.held && tide.cursor){
+  if(tide.held && tide.cursor && (arrival.stage!==1||loop.repeating||drag?.distance>.03)){
     const {cutoff,send}=sweep(tide.cursor.x,tide.cursor.z);
     say((drag?phases[growth.level]+'  ·  ':'Loop · ')+(cutoff<1000?cutoff+' Hz':(cutoff/1000).toFixed(1)+' kHz')+'  ·  Echo '+Math.round(send*100)+'%');
   }
@@ -193,6 +290,33 @@ function frame(now) {
   frameHandle=requestAnimationFrame(frame);
 }
 
+const curtain=$('#arrival'),instrument=$('#instrument');
+let ready=false;
+function dismiss(){
+  if(ready||buildingFallback&&mount.dataset.renderer!=='canvas')return;
+  ready=true;lastFrame=performance.now();contactTime=lastFrame;
+  instrument.inert=false;instrument.setAttribute('aria-busy','false');
+  curtain.classList.add('gone');
+  setTimeout(()=>curtain.remove(),700);
+  promptHand();
+  // Autoplay is optional. If suspended, the first trusted interaction
+  // opens the existing context and sounds the requested note as well.
+  const activation=new AbortController();
+  async function listen(gesture){
+    try{if(await audio.arrive(gesture))activation.abort()}catch{/* manual playback reports missing audio */}
+  }
+  for(const event of ['pointerdown','keydown','pointerup','click']){
+    document.addEventListener(event,()=>void listen(true),{capture:true,passive:true,signal:activation.signal});
+  }
+  void listen(false);
+}
+async function readyAfterPaint(){
+  if(mount.dataset.renderer==='canvas'){
+    await $('#architecture').decode().catch(()=>{});
+    court?.render(performance.now(),state.reply,true);
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(dismiss));
+}
 function wireSurface(){
   const canvas=scene.canvas;
   canvas.setAttribute('aria-hidden','true');
@@ -202,11 +326,7 @@ function wireSurface(){
     if(drag || (e.pointerType==='mouse'&&e.button!==0))return;
     const point=scene.pick(e.clientX,e.clientY);if(!point)return;
     e.preventDefault();canvas.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,point,lastNote:performance.now(),distance:0,mix:isPlaying()};
-    press(point);
-    if(drag.mix){startStroke(point);return;}
-    state.hover=point;force=true;
-    void manual(point.x,point.z,.84,Math.atan2(point.z,point.x));
+    beginContact(point,e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
     const point=scene.pick(e.clientX,e.clientY);
@@ -217,7 +337,7 @@ function wireSurface(){
     if(Boolean(point)!==Boolean(growth.contact))advanceContact();
     growth.move(point);
     if(!point){drag.point=null;return;}
-    if(drag.mix){e.preventDefault();drag.point=point;moveStroke(point);return;}
+    if(drag.mix){e.preventDefault();drag.distance+=Math.hypot(point.x-drag.point.x,point.z-drag.point.z);drag.point=point;moveStroke(point);return;}
     if(!drag.point){drag.point=point;return;}
     e.preventDefault();
     const delta=Math.hypot(drag.point.x-point.x,drag.point.z-point.z);
@@ -236,6 +356,7 @@ function wireSurface(){
   canvas.addEventListener('pointerleave',()=>{if(!drag){state.hover=null;force=true;}});
   scene.setMaterial(state.look);
   scene.render({dirty:true,memory:state.memory,reply:state.reply,hover:null});
+  void readyAfterPaint();
   force=true;
 }
 async function useFallback(){
@@ -249,7 +370,13 @@ async function useFallback(){
     court.view(activeView);
     $('.tour-hint').textContent='Drag to look around · Rendered views';
     mount.dataset.renderer='canvas';wireSurface();
-  } catch(e) {notify('The live basin could not open on this display. Reload to try again.');}
+  } catch(e) {
+    if(ready)notify('The live basin could not open on this display. Reload to try again.');
+    else{
+      curtain.querySelector('div').textContent='Could not load the court';
+      curtain.querySelector('a').hidden=false;
+    }
+  }
 }
 async function openScene(){
   try{
@@ -261,14 +388,18 @@ async function openScene(){
     mount.dataset.renderer='webgl';wireSurface();
   } catch(error){console.warn('Opening the Canvas renderer',error);await useFallback();}
 }
-void openScene();
+requestAnimationFrame(()=>requestAnimationFrame(openScene));
 new ResizeObserver(()=>{force=true;}).observe(mount);
 for(const button of document.querySelectorAll('.play-action'))button.addEventListener('click',playPause);
 $('#strike').addEventListener('click',singleNote);$('#focus-strike').addEventListener('click',singleNote);
 for(const name of ['play','pause','loadedmetadata','durationchange','timeupdate','seeked','ended'])player.addEventListener(name,updateTransport);
-player.addEventListener('seeking',clearHistory);
+player.addEventListener('seeking',()=>{
+  if(jumping)return;
+  clearHistory();armSequence(true);
+});
+player.addEventListener('seeked',finishJump);
 player.addEventListener('error',()=>notify('This recording could not be played. Choose another sound source.'));
-seek.addEventListener('input',()=>{if(Number.isFinite(player.duration)){player.currentTime=Number(seek.value);clearHistory();updateTransport();}});
+seek.addEventListener('input',()=>{if(Number.isFinite(player.duration)){cancelJump();player.currentTime=Number(seek.value);clearHistory();armSequence(true);updateTransport();}});
 $('#memory').addEventListener('input',e=>{
   const range=e.currentTarget;
   field.halfLife=Number(range.value);const units=field.halfLife.toFixed(1)+' s';
@@ -298,7 +429,7 @@ sourceSelect.addEventListener('change',async()=>{
     sourceSelect.value=audio.source;fileInput.click();return;
   }
   const resume=!player.paused;
-  audio.select(sourceSelect.value);clearHistory();updateTransport();notify('');
+  audio.select(sourceSelect.value);clearHistory();armSequence(true);updateTransport();notify('');
   if(resume)await playPause();
 });
 fileInput.addEventListener('change',async()=>{
@@ -309,7 +440,7 @@ fileInput.addEventListener('change',async()=>{
     let option=sourceSelect.querySelector('option[value=file]');
     if(!option){option=new Option('','file');sourceSelect.add(option,sourceSelect.options.length-1);}
     option.textContent=uploaded.name;sourceSelect.value='file';
-    clearHistory();updateTransport();notify('');
+    clearHistory();armSequence(true);updateTransport();notify('');
     if(resume)await playPause();
   } catch(e){notify(e.message);}
 });
@@ -353,7 +484,6 @@ $('#all').addEventListener('click',()=>{
   syncVoices();
 });
 syncVoices();
-$('#cue').addEventListener('click',()=>fileInput.click());
 const notes=$('#notes');
 $('#show-notes').addEventListener('click',()=>notes.showModal());
 $('#close-notes').addEventListener('click',()=>notes.close());
@@ -392,10 +522,7 @@ mount.addEventListener('keydown',e=>{
   if(e.code==='Space'){
     e.stopPropagation();e.preventDefault();
     if(!drag&&!e.repeat){
-      const point={x:0,z:0};drag={id:'keyboard',mix:isPlaying(),point};
-      press(point);
-      if(drag.mix)startStroke(point);
-      else{state.hover=point;void manual(0,0);}
+      beginContact({x:0,z:0},'keyboard');
     }
   }else if(drag?.id==='keyboard'&&e.key.startsWith('Arrow')){
     e.preventDefault();
@@ -411,6 +538,7 @@ mount.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.code==='Space'&&drag?.id==='keyboard')stopHand();});
 mount.addEventListener('blur',()=>{if(drag?.id==='keyboard')stopHand();});
 document.addEventListener('keydown',e=>{
+  if(!ready)return;
   if(!views.hidden && !e.altKey && !e.ctrlKey && !e.metaKey){
     if(e.key==='Escape'){view(0);return;}
     const station=stations[Number(e.key)-1];

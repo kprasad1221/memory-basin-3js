@@ -8,13 +8,17 @@ export class Bloom {
   constructor(){ this.select(0); }
   select(look){
     this.look=look;this.charge=this.idle=this.time=this.age=this.kick=0;
-    this.contact=null;this.origin={x:0,z:0};this.refresh();
+    this.riseTo=0;this.contact=null;this.origin={x:0,z:0};this.refresh();
   }
   press(p,hold=true){
     if(!this.charge)this.age=0;
     this.origin=p;this.contact=hold?p:this.contact;
     this.charge=Math.min(9,this.charge+.54);
     this.kick=1;this.idle=0;this.refresh();
+  }
+  awaken(stage){
+    this.riseTo=Math.max(this.riseTo,stage===2?8.55:3.83);
+    this.idle=0;
   }
   move(p){
     if(p&&this.contact){
@@ -27,6 +31,10 @@ export class Bloom {
   lift(){this.contact=null;}
   step(dt,visiting=false){
     this.time+=dt;
+    if(this.riseTo>0){
+      this.charge=Math.max(this.charge,Math.min(this.riseTo,this.charge+dt*4.75));
+      if(this.charge>=this.riseTo)this.riseTo=0;
+    }
     this.kick*=Math.exp(-dt*3.2);
     if(this.charge)this.age+=dt;
     if(this.contact){

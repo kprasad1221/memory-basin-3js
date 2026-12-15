@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {tau,rand,V,clamp} from './cut-stone.mjs';
 import {dustV,dustF} from './light.mjs';
 import {fountain,passing,procession} from './procession.mjs';
+import {currents,pendant} from './currents.mjs';
 import {stream} from './choir.mjs';
 import {fade} from '../bloom.mjs';
 const amber=[1,.464,.083],pearl=[1,.79,.37],opal=[.046,.77,1],blue=[.033,.387,1],aqua=[.014,1,.845];
@@ -23,7 +24,7 @@ export function follow(path,u,out){
   return out.copy(sites[i]).lerp(sites[i+1],x-i);
 }
 export function constellation(room,shared,tide){
-  const random=rand(121),capacity=29800,geometry=new T.BufferGeometry();
+  const random=rand(121),capacity=38600,geometry=new T.BufferGeometry();
   const xyz=new Float32Array(capacity*3),tint=new Float32Array(capacity*4),shape=new Float32Array(capacity*2);
   for(const [k,a,d] of [['position',xyz,3],['tint',tint,4],['shape',shape,2]])
     geometry.setAttribute(k,new T.BufferAttribute(a,d).setUsage(T.DynamicDrawUsage));
@@ -75,14 +76,17 @@ export function constellation(room,shared,tide){
     // Leading bead, broad air light, then an age-parametrized wake. Every
     // tail position is the head's actual earlier position on that branch.
     if(q.gain){
+      currents(q,power,put);pendant(q,power,put);
       const energies=[q.gold,q.glass,q.roof,q.water];
       for(const path of tracks){
         const {kind,u0,u1,index,lag}=path,small=kind===2&&index>=room.routes.length;
         const front=(kind===3?(q.t-.41)/.98:q.arrival[kind])-lag;
         if(front<u0||front>u1+.52||energies[kind]<.006)continue;
         const sun=kind===0,glass=kind===1,roof=kind===2;
-        const dye=sun?amber:glass?aqua:roof?pearl:blue;
-        const stride=glass?9:small?7:26;
+        const dye=sun?amber:glass?aqua:roof?(q.dawn>.11?opal:[.734,.397,1]):blue;
+        // Dense luminous core through the middle of each bundle.
+        const spine=glass&&(index%5===0);
+        const stride=glass?(spine?26:11):small?12:26;
         for(let j=0;j<stride;j++){
           const f=j/stride,u=front-f*(small?.18:.445);
           if(u<u0||u>u1)continue;
@@ -91,11 +95,19 @@ export function constellation(room,shared,tide){
           const p=follow(path,u,point);
           if(sun)p.y+=.055;
           if(roof)p.y-=.033;
-          const w=glass?.097:small?.112:roof?.173:.384;
-          if(j%3===0)emit(p,w*(glass?10.7:6.8),dye,gain*(glass?.041:small?.044:.149),1);
+          const w=glass?(spine?.235:.127):small?.171:roof?.236:.384;
+          if(spine){
+            const c=power*gain;
+            emit(p,.72+.69*(1-f),aqua,c*.111,1);
+            if(j<2)emit(p,.49,opal,c*.89,3);
+            const side=.058+.141*f;
+            const off=4.5*index+24.*u;
+            put(p.x+side*Math.cos(off),p.y,p.z+side*Math.sin(off),.068+.076*f,opal,c*1.34);
+          }
+          if(j%3===0)emit(p,w*(glass?10.7:6.8),dye,gain*(glass?.058:small?.06:.149),1);
           if(j===0)emit(p,w*(glass?4.5:2.7),dye,gain*(glass?.115:small?.254:.72));
           if(!power)continue;
-          emit(p,w*(1-.41*f),dye,power*gain*(glass?.46:.82));
+          emit(p,w*(1-.41*f),dye,power*gain*(glass?.79:roof?1.28:.82));
           if(small||glass&&j%2)continue;
           const [x,k,d,s]=seeds[(index*31+j)%seeds.length];
           const a=tau*k+2.25*u;
@@ -113,8 +125,13 @@ export function constellation(room,shared,tide){
       const second=q.roof*passing(z);
       const glint=first+second+q.dawn*.45+r.value(lane,u,2)*.55;
       const ray=.64+.36*Math.sin(time*(1.31+seed)+seed*84);
-      const level=(.18+.69*size*size)*(.38+power*glint*ray);
-      emit(p,.024+.062*size+.045*glint,seed>.87?pearl:opal,level);
+      const level=(.18+.69*size*size)*(.45+1.41*power*glint*ray);
+      const high=first>second+.01;
+      emit(p,.031+.072*size+.059*glint,high?(seed>.58?pearl:violet):seed>.87?pearl:opal,level);
+      if(power&&size>.81&&glint>.04){
+        const light=power*glint*ray,age=(Math.sin(seed*321+time*1.56)*.5+.5);
+        put(p.x,p.y-.038-.37*age,p.z,.21+.39*ray,high?[.91,.64,1]:opal,.83*light,3);
+      }
       if(power&&size>.82)emit(p,.39+.46*seed,first>second?violet:opal,level*.11*glint,1);
     }
     for(const link of room.asterisms)for(const {p,u,sector,lane} of link){
@@ -126,6 +143,16 @@ export function constellation(room,shared,tide){
       emit(p,.57+.24*energy,glow>.58?pearl:blue,energy*.23,1);
     }
     if(power){
+      // Narrow chains of drops fan from the rim, then follow the same
+      // ballistic paths as their heads back into the bowl.
+      if(q.water>.04&&q.t<1.61)for(let trail=1;trail<=6;trail++){
+        fountain({...q,t:q.t-trail*.008},seeds,(x,y,z,v,k,s,i)=>{
+          if(i%8)return;
+          const e=v*power*(1-trail/7);
+          put(x,y,z,.036+.089*k,opal,e*.92);
+          if(trail===1&&i%40===0)put(x,y,z,.49,aqua,1.87*e,3);
+        });
+      }
       fountain(q,seeds,(x,y,z,v,k,s,i)=>{
         put(x,y,z,.055+.127*k,opal,power*v*(.57+.39*s));
         if(!(i%7))put(x,y,z,.83+.48*s,aqua,power*v*.075,1)

@@ -17,16 +17,24 @@ python -m http.server 8000 --directory dist
 
 Open [localhost:8000](http://localhost:8000). If the display supports WebGL2 the room is rendered live. The compatibility version uses the rendered views with projected lights and a software depth buffer for the playable glass.
 
-- Press **Play Moon Pool**. Listen through the drum break at 12 seconds. The keys continue. **Open music** picks an audio file on your device. Playback, analysis and echoes stay in your browser.
-- Press **N** in silence. Hold the water for about eight seconds to raise the Bell Vault and its school. Sweep left to darken the recording, right to reopen it and away from you to send it into delay. Release to hear the returns. **Loop gesture** repeats the hand movement over new music.
+- Tap the basin three times to start **Moon Pool**. Three more quick taps take you to **0:16**, where the drums return. To hear the break, let the first phrase play through 12 seconds. Choose **Open audio file…** under **Sound source** to play a recording from your device. Playback, analysis and echoes stay in your browser.
+- Press **N** for one glass note. Pause the song to play freely. Drag the paused timeline to **0:00** to start the sequence again. Hold the water for about eight seconds to raise the Bell Vault and its school. Sweep left to darken the recording, right to reopen it and away from you to send it into delay. Release to hear the returns. **Loop gesture** repeats the hand movement over new music.
 - **Explore court** moves from the basin to the inner pool. Use **1**, **2**, **3** and **4** for Court, Waterline, Vault and Chambers. Drag to turn your head. **Esc** returns to the instrument. The focus icon brings the camera close to the glass.
 - **Visual voices** isolates the pressure, contour and reflection contributions. **Particles** removes the moving flecks while the hardware keeps catching the light. The local version estimates parts from a stereo mix. A mixed track cannot isolate the original stems.
+
+## Six notes
+
+The small rose window covers the first draw. [Room tone](dist/src/room-tone.mjs) gives the empty court its own sound. If autoplay is blocked, the first touch wakes the water and still counts as a note.
+
+[Arrival](dist/src/arrival.mjs) listens for three contacts with gaps of up to 2.65 seconds, then for three more with gaps of up to 1.18 seconds. The first group opens the music halfway up the scale of light. The second raises the full vault. Subsequent notes leave the playhead alone. Hand gestures, held keys and recorded loops cannot complete a group by themselves.
+
+Follow the [blue and gold currents](dist/src/ritual/currents.mjs) between the stone walks and around each carved flower. The reflected lamps break into short shimmers across the wave crests. Look up from Waterline to see the brass ribs, inset stones and engraved jade leaves in [cut-stone.mjs](dist/src/ritual/cut-stone.mjs) and [light.mjs](dist/src/ritual/light.mjs).
 
 ## The choir of tides
 
 Strike one side of the bowl in silence. Listen for the glass. One moon jelly rises above the water, the nearest chamber catches the light and a softer flash crosses the room. Open **Chambers** to see the bells contract before their trailing arms swing through the turn. Violet beads fall from the underside of each arch as the blue and lavender bells warm to peach.
 
-Each of the eighteen openings holds three swimmers at different depths. They drift quietly at rest. [choir.mjs](dist/src/ritual/choir.mjs) takes the side and tempo of the first strong note or hand strike and delays each successive chamber by 0.37 beats. Small notes can send their own echoes while the longer phrase finishes. Holding the basin brings up the rest of the school.
+Each of the eighteen openings holds three swimmers at different depths. The outer arches start empty. After 7.4 seconds the first swimmers rise into view. The rest join them one chamber at a time. [choir.mjs](dist/src/ritual/choir.mjs) takes the side and tempo of the first strong note or hand strike and delays each successive chamber by 0.37 beats. Small notes can send their own echoes while the longer phrase finishes. Holding the basin brings up the rest of the school.
 
 [medusae.mjs](dist/src/ritual/medusae.mjs) builds the scalloped bells, canals, pleated arms and trailing filaments as a shared mesh. Both the direct and reflected passes use the same poses. The [compatibility view](dist/src/ritual/window.mjs) projects those poses through masks rendered from the stone and silk. Run `node --test tests/*.test.mjs` after preparing the assets to check the geometry, camera framing, timing and reset behavior.
 
@@ -61,7 +69,7 @@ The studio edition uses a separate recording and per-stem analysis. This public 
 
 ## From a strike to the stars
 
-The bowl and the pendant now share the court’s central axis. Press **N** in silence. The first impact should be legible on the water before you see any response from the ceiling. Repeat with music, then try Waterline and Vault. If you already ran setup for the earlier study, run `python tools/prepare.py --refresh` once to rebuild the five rendered views.
+The bowl and the pendant now share the court’s central axis. Press **N** for one glass note. Pause the song to play freely. Drag the paused timeline to **0:00** to start the sequence again. The first impact should be legible on the water before you see any response from the ceiling. Repeat with music, then try Waterline and Vault. If you already ran setup for the earlier study, run `python tools/prepare.py --refresh` once to rebuild the five rendered views.
 
 | Elapsed time | What to follow |
 | --- | --- |

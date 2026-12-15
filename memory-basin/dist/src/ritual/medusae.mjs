@@ -20,6 +20,9 @@ void main(){
   float phase=m.w,stroke=lamp.x;
   float az=m.x,roll=m.y,pitch=m.z;
   float dim=lamp.y;
+  if(dim<.0005){
+    gl_Position=vec4(2.,2.,2.,1.);vStyle=vec4(0.);vPos=vDye=vec3(0.);vField=vec2(0.);return;
+  }
   vec3 col=mix(vec3(.696,.364,1.),vec3(.191,.639,1.),lamp.z);
   vDye=mix(col,vec3(1.,.428,.178),lamp.w);
   float width=1.-stroke;

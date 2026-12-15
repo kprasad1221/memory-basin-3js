@@ -5,7 +5,7 @@ export const crossing=5.28;
 export function procession(r){
   const e=r.carrier;
   const t=e?r.time-e.t:crossing;
-  const gain=e && t>=0 && t<crossing ? e.strength*fade(0,.16,t)*(1-fade(4.59,crossing,t)):0;
+  const gain=e && t>=0 && t<crossing ? (r.scale??1)*e.strength*fade(0,.16,t)*(1-fade(4.59,crossing,t)):0;
   const water=gain*gauss((t-.78)/.64);
   const gold=gain*fade(.87,1.45,t)*(1-fade(2.48,3.86,t));
   const glass=gain*fade(1.88,2.46,t)*(1-fade(3.74,4.72,t));

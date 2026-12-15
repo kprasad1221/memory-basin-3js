@@ -10,7 +10,10 @@
   <link rel="preload" as="font" type="font/woff2" href="./assets/instrument-serif-normal.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="./assets/instrument-serif-italic.woff2" crossorigin>
   <link rel="preload" as="image" href="./assets/glass-inlay.webp">
-  <link rel="preload" as="image" href="./assets/court-0.webp">
+  <link rel="modulepreload" href="./vendor/three.core.js">
+  <link rel="modulepreload" href="./vendor/three.module.js">
+  <link rel="modulepreload" href="./src/app.mjs">
+  <link rel="preload" as="image" href="./assets/bell-inlay.webp">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -34,9 +37,41 @@
     <symbol id="i-vault" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.85"/><ellipse cx="12" cy="12" rx="4.25" ry="8.85" transform="rotate(35 12 12)"/><path d="M3.8 8.7q5.4 7.6 16.4 6.5"/><circle cx="15.6" cy="5.2" r="1.35" fill="currentColor"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 0C13 10 14 11 24 12 14 13 13 14 12 24 11 14 10 13 0 12 10 11 11 10 12 0Z" stroke="none" fill="currentColor"/></symbol>
   </svg>
-  <main class="hall" id="instrument">
+  <div id="arrival" role="status" aria-live="polite">
+    <svg viewBox="-64 -64 128 128" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="jade" x1="0" x2="0" y1="0" y2="1">
+          <stop stop-color="#9bfff1" stop-opacity=".8"/><stop offset=".45" stop-color="#2faaa8" stop-opacity=".36"/><stop offset="1" stop-color="#07515c" stop-opacity=".1"/>
+        </linearGradient>
+        <g id="facet" stroke="#edcf94" stroke-width=".66">
+          <path d="M0 -5 C-2 -17 -21 -33 0 -47 C21 -33 2 -17 0 -5Z" fill="url(#jade)"/>
+          <path d="M0 -4V-47M-7 -37L0 -31L7 -37M-6 -26L0 -21L6 -26" opacity=".68"/>
+          <circle cy="-52" r="1.3" fill="#f8e6b6"/>
+        </g>
+      </defs>
+      <circle r="57" stroke="#acd6d7" stroke-width=".42" opacity=".48"/>
+      <circle r="49" stroke="#f0c384" stroke-width=".59"/>
+      <use href="#facet" transform="rotate(0)"/>
+      <use href="#facet" transform="rotate(30)"/>
+      <use href="#facet" transform="rotate(60)"/>
+      <use href="#facet" transform="rotate(90)"/>
+      <use href="#facet" transform="rotate(120)"/>
+      <use href="#facet" transform="rotate(150)"/>
+      <use href="#facet" transform="rotate(180)"/>
+      <use href="#facet" transform="rotate(210)"/>
+      <use href="#facet" transform="rotate(240)"/>
+      <use href="#facet" transform="rotate(270)"/>
+      <use href="#facet" transform="rotate(300)"/>
+      <use href="#facet" transform="rotate(330)"/>
+      <path d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12Z" fill="#fff6da"/>
+      <g class="orbit"><circle r="57" stroke="#efce8e" stroke-width="1" stroke-dasharray="1 8.95"/><circle cy="-57" r="2.8" fill="#ffffdf"/></g>
+    </svg>
+    <div>Entering the Tide Court</div>
+    <a hidden href="./">Try again</a>
+  </div>
+  <main class="hall" id="instrument" aria-busy="true" inert>
     <div class="court" aria-hidden="true">
-      <img id="architecture" alt="" src="./assets/court-0.webp" fetchpriority="high">
+      <img id="architecture" alt="">
       <canvas id="canopy"></canvas>
     </div>
     <header>
@@ -50,17 +85,13 @@
     <section class="invitation" aria-labelledby="title">
       <div class="place">New Atlantis <svg aria-hidden="true"><use href="#i-star"/></svg> Stellar Tide Court</div>
       <h1 id="title">Memory <em>Basin</em></h1>
-      <div class="listen">
-        <button class="hero-play play-action" id="play" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Play Moon Pool</span></button>
-        <button id="cue" type="button" title="Open a local recording">Open music</button>
-      </div>
     </section>
     <div class="vessel">
       <div id="surface" role="group" tabindex="0" aria-label="Memory Basin. Hold Space to raise the Bell Vault and use the arrow keys to sweep the water. Press N for a glass note.">
       </div>
     </div>
     <div class="guidance">
-      <p id="guide"><svg aria-hidden="true"><use href="#i-touch"/></svg><span>Tap to play  ·  Hold to raise the Bell Vault</span></p>
+      <p id="guide"><svg aria-hidden="true"><use href="#i-touch"/></svg><span>Tap the basin three times</span><i id="beats" aria-hidden="true"><i></i><i></i><i></i></i></p>
       <button id="repeat" type="button" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-repeat"/></svg><span>Loop gesture</span></button>
     </div>
     <p id="message" role="status"></p>
@@ -137,10 +168,11 @@
       <h2 id="notes-title">The Stellar <em>Tide Court</em></h2>
       <p>At night the players take their places around the pool. Each holds a fragment of a song. The basin rests beneath the central lantern. Strike a note and follow it from the water to the stars.</p>
       <h3>Raise the Bell Vault</h3>
-      <p>Touch the glass and stay with it for eight seconds, or keep tapping. A ripple becomes a current. Gold runs through the carved flowers. Blue light gathers at the forks. The stars appear along twelve paths as the ceiling turns from violet to turquoise. The spiral opens into four bells and jellyfish rise through the well. Keep playing to invite the whole school.</p>
+      <p>Tap the basin three times to begin Moon Pool. Once the music starts, three quick taps carry you to the drum return at 0:16. Try the same phrase with <b>N</b> or <b>Strike a note</b>. If the room is silent, the first touch wakes the water.</p>
+      <p>Hold the water for eight seconds to open the bowl at your own pace. A ripple becomes a current. Gold runs through the carved flowers. Blue light gathers at the forks. The stars appear along twelve paths as the ceiling turns from violet to turquoise. The spiral opens into four bells and jellyfish rise through the well. Keep playing to invite the whole school.</p>
       <p>The court holds that light for a few seconds when you lift your hand. Explore to keep it glowing. Choose Tidal Glass to start over or Bell Vault to begin with the petals open. You can play in silence too.</p>
       <h3>Explore the court</h3>
-      <p>Open <b>Explore court</b> and choose <b>Chambers</b> to stand beside the outer arches. A note draws one jellyfish up from the basin. Violet beads of light fall through the arches, and the school answers in waves of peach and blue. Drag to shift your seat. The sound carries on as you move. Press <b>Esc</b> to return to the instrument.</p>
+      <p>Open <b>Explore court</b> and choose <b>Chambers</b> to stand beside the outer arches. A note draws one jellyfish up from the basin. After a few quiet seconds, the others drift into the openings behind it. Violet beads of light fall through the arches, and the school answers in waves of peach and blue. Drag to shift your seat. The sound carries on as you move. Press <b>Esc</b> to return to the instrument.</p>
       <h3>Catch a phrase</h3>
       <p>Play <b>Moon Pool</b> or open a local recording. Press and hold the water. Sweep left to soften the music or right to bring back the high notes. Push toward the far rim for a longer, brighter echo. Lift your hand to hear the phrase pass between the two sides of the court.</p>
       <h3>Teach the water a gesture</h3>
@@ -148,7 +180,7 @@
       <h3>Listen across the room</h3>
       <p>Follow the gold inlays between the lamps. Watch the blue current rise into the canopy. The keys fold the surface, and light wells up from the same crests. At twelve seconds the low drum drops away on Moon Pool. What stays in the water?</p>
       <h3>Play in silence</h3>
-      <p>Pause and draw to play the original glass scale. Press <b>N</b> to strike it at any time. With the basin focused, hold <b>Space</b> and use the arrow keys to sweep. Press <b>Esc</b> to return from focus view.</p>
+      <p>Pause and draw to play the original glass scale. Return the paused song to its beginning to start the tapping sequence again. Press <b>N</b> to strike it at any time. With the basin focused, hold <b>Space</b> and use the arrow keys to sweep. Press <b>Esc</b> to return from focus view.</p>
       <h3>Inside the instrument</h3>
       <p>The room is built from eighteen arches, twelve gold walks and six branching instruments. A lamp marks each occupied seat. In WebGL the pool reflects the room from below. Displays without WebGL use rendered views of the same architecture with live light and a playable basin. A Web Audio analyzer reads the mix as you play. Personal recordings stay in this browser.</p>
     </article>

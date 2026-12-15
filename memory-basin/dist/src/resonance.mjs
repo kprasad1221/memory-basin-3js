@@ -24,7 +24,7 @@ export class Resonance {
     this.glass=new VisualLag(.21,.49);
     this.data=new Uint8Array(SAMPLES*LANES*4);
     this.history=new Float32Array(128*4);
-    this.reset();
+    this.scale=1;this.reset();
   }
   reset(){
     for(const g of [this.light,this.swell,this.pane,this.glass])g.reset();

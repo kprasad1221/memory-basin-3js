@@ -27,7 +27,7 @@ const intensity=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 
 export class Tide {
   constructor(){
-    this.bloom=new Bloom();this.power=1;this.resonance=new Resonance();this.beat=60/144;
+    this.bloom=new Bloom();this.power=1;this.resonance=new Resonance();this.beat=60/144;this.roomAge=0;
     this.reset();
   }
   reset(){

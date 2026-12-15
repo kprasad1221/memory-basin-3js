@@ -49,7 +49,36 @@ export function cutCourt(pathsOnly=false,compact=false){
     const lane=Math.sin(a)<0?(Math.cos(a)<0?0:1):(Math.cos(a)<0?3:2);
     // Open spaces between the coloured leaves reveal stars overhead.
     const leaf=(t,w=0,lift=0)=>dome(angle(t)+w*(.024+.215*Math.sin(Math.PI*t)**.67+.047*t),.34+5.89*t,lift);
-    g.grid(46,14,(t,u)=>leaf(t,u*2-1), (t,u)=>[3,lane,t,2*u-1]);
+    // Each leaf is blown slightly proud of the support. Carry the bronze
+    // between successive ribs around an almond of translucent green glass.
+    g.grid(compact?46:72,compact?14:24,(t,u)=>{
+      const w=2*u-1,c=Math.abs(w);
+      const rib=(t-.10-.205*c**(1/.76))/.19;
+      const relief=Math.sin(Math.PI*rib)**2*Math.sin(c*Math.PI);
+      return leaf(t,w,-.026*relief*Math.sin(Math.PI*t))
+    }, (t,u)=>[3,lane,t,2*u-1]);
+    if(!pathsOnly){
+      for(const s of [-1,1]){
+        g.tube(t=>leaf(t,.931*s,-.039),t=>.008+.004*t,t=>[6,lane,1-t,.32],48,5);
+        for(let j=0;j<3;j++){
+          const at=.10+j*.19;
+          const span=(w,edge)=>leaf(at+.205*w**(1/.76)+.095+edge,w*s,-.047);
+          for(const side of [-1,1]){
+            g.tube(t=>span(.085+.795*t,side*.067*Math.sin(Math.PI*t)**.86),
+              t=>.0075+.004*Math.sin(Math.PI*t),t=>[6,lane,1-at-.22*t,.53],17,4);
+          }
+          g.bead(span(.881,0),.032,.039,.032,[11],8,4);
+        }
+      }
+      for(const t of [.286,.479,.669,.858]){
+        const b=leaf(t,0,-.071),m=.041+.059*t;
+        g.bead(b,m,.039,m,[6,lane,1-t,1]);
+        g.bead(leaf(t,0,-.094),m*.77,.045,m*.77,[11]);
+      }
+      // A small pierced aureole above the foot of each pendant.
+      for(const s of [-1,1])g.tube(t=>leaf(.703+.272*t,s*.47*Math.sin(Math.PI*t),-.053),.015,
+        t=>[6,lane,.297-.272*t,.81],22,5);
+    }
     for(const s of [-1,1]){
       g.tube(t=>leaf(t,s,-.04),t=>.037+.065*(1-t)**2,t=>[6,lane,1-t,1],48,7);
       for(let j=0;j<4;j++){

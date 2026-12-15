@@ -117,7 +117,7 @@ void main(){
     if(p.y<.172&&p.y>.028&&r<9.) {
       float w=history(sin(a)<0.?(abs(sin(a))>.65?0.:1.):(abs(sin(a))>.65?3.:2.),(9.02-r)/4.68).r;
       float along=1.-abs(sin(a*6.+1.570796));
-      col+=vec3(1.,.536,.121)*(.266*w+.072*uTouch.y+.52*sunWash*(.24+.76*along)) +vec3(.04,.025,.012);
+      col+=vec3(1.,.536,.121)*(.266*w+.072*uTouch.y+.978*sunWash*(.34+.66*along)) +vec3(.04,.025,.012);
       col+=ice*.23*uRise.x*bell((r-4.2)*1.6);
     }
     if(r>9.7) {
@@ -142,43 +142,70 @@ void main(){
     col+=vec3(1.,.745,.386)*glint*(.42+.16*uRise.y);
     if(r>8.3 && id<1.5) col+=vec3(.89,.55,.215)*(.078+.122*key+.126*cut+.11*uRise.y);
   }else if(id<3.5){
-    float edge=1.-abs(v);
-    vec2 q=vec2(u*7.,v*1.37)+vec2(4.3*l,a*.62);
-    float n=strata(q*.77+strata(q*1.16+.024*uTime)*1.04);
-    float vein=bell((n-.55)*32.);
-    float w=starfield(q,.9)+.52*starfield(q,4.7);
-    vec3 glass=mix(vec3(.058,.096,.215),vec3(.071,.59,.58),smoothstep(.18,.79,n));
-    glass=mix(glass,vec3(.52,.82,.92),.7*smoothstep(.53,.92,n)+.10*vein);
-    // Each stained cell receives a violet tide from the boss. Turquoise
-    // returns from the cornice and floods out to the sides of each leaf.
+    // Carved nephrite between the brass ribs. Use fixed coordinates in
+    // the panel for stone inclusions, and a separate reflected ray for
+    // the light that changes as the listener's eye moves.
+    float edge=1.-abs(v),side=abs(v);
+    float cell=(u-.10-.205*pow(side,1.31578947))/.19;
+    float flank=sin(side*3.14159);
+    float flute=sin(6.283185*cell)*flank;
+    float lap=fract(cell);
+    float scallop=smoothstep(.03,.34,lap)*(1.-smoothstep(.65,1.,lap));
+    float hue=hash(vec2(floor(cell),floor((a-.092*sin(3.14159*u))*12./TAU+.5)+sign(v)*27.));
+    vec2 q=p.xz*vec2(1.35,1.52);
+    vec2 fibers=vec2(1.1*v+u*3.36,6.7*u-.91*v);
+    vec2 warp=vec2(strata(q*.89+3.1),noise2(q*2.14));
+    float n=strata(q*1.78+warp*2.84+.26*fibers);
+    float silk=strata(fibers*vec2(9.2,1.65)+warp*6.9+n*3.);
+    float mineral=.65*n+.23*silk+.12*warp.x;
+    float ton=smoothstep(.21,.82,mineral+.059*(hue-.5)+.056*flute);
+    float vein=bell((mineral-.567)*57.)*(.46+.54*silk);
+    float frost=pow(sat((silk-.35)*1.73),2.)*(.37+.63*ton);
+    vec3 glass=mix(vec3(.006,.070,.143),vec3(.03,.501,.484),ton);
+    glass=mix(glass,vec3(.63,.91,.728),smoothstep(.47,1.,ton)*.77);
+    glass+=vec3(.095,.175,.112)*vein+vec3(.19,.31,.23)*frost;
+    glass*=.87+.24*scallop+.13*edge;
+    // The etched border is stationary. Tiny travelling reflections stand
+    // just above it, following the edge of the bevel.
+    vec2 polished=R.xz+.19*(warp-.5)+.034*flute;
+    float gleam=bell((dot(polished,vec2(.8,.66))-.14)*13.);
+    float thin=1.-smoothstep(.01,.044,fwidth(v));
+    float border=(bell((side-.888)*191.)+.55*bell((side-.852)*218.))*thin;
+    float pin=bell((side-.868)*98.)*pow(sat(cos(u*207.)),8.)*thin;
+    float pearl=bell((min(lap,1.-lap)-.05)*87.)*thin;
+    float tape=.5+.5*cos(6.28318*cell);
+    glass+=vec3(.16,.42,.4)*gleam*(.26+.53*frost+.35*tape);
+    glass*=1.-.29*pow(tape,10.);
+    glass+=vec3(.93,.704,.339)*(.38*border+pin+.18*pearl);
+    float w=starfield(q,1.94)+.45*starfield(q,5.1);
+    // Amethyst moves from the heart outward, followed by an aquamarine
+    // wave that turns inward along the veining of each sheet.
     float radial=1.-u;
-    float lag=.058*sin(3.*a)+.032*sin(5.*a)+.036*(n-.5);
-    float z=uFront.z-radial-.121*abs(v)-lag;
+    float lag=.058*sin(3.*a)+.032*sin(5.*a)+.052*(n-.5);
+    float z=uFront.z-radial-.14*side-lag;
     float flood=uRise.w*smoothstep(-.18,.09,z);
     float front=uRise.w*passing(z);
     float lilac=uCrown.x*smoothstep(-.15,.22,(uFront.w-1.08)*.76-u+.09*v+lag);
     float voice=history(l,radial).b;
     float mantle=.34*uVoice.z+.39*uTouch.w+.51*voice;
-    float threads=pow(.5+.5*cos(33.*v+5.*sin(4.*u)+3.*n),5.);
+    float thread=pow(.5+.5*cos(46.*v+5.*sin(4.*u)+8.*silk),6.);
     float central=bell((v-.19*sin(u*9.+l))*2.15);
-    float fire=bell((abs(v)-.84)*81.);
-    float part=(.4+.6*central)*(.51+.67*n+.116*threads);
-    col=glass*(.52+.22*edge+.31*mantle)+w*moon+honey*.16*vein;
-    col+=vec3(.04,.22,.25)*central*(mantle+.18)+vec3(.07,.057,.04)*edge;
-    col=mix(col,col.bgr*vec3(.72,.43,1.)+vec3(.176,.046,.496)*part,min(.94,1.36*lilac*part));
-    float lead=pow(1.-edge,18.);
-    col*=1.-.46*lead;
-    col+=vec3(.188,.056,.509)*lilac*threads+.10*moon*bell(edge*17.);
-    col+=vec3(.01,.51,.593)*(front*.44+flood*.54+dawn*.22)*part;
-    col+=moon*(.18*front+.076*threads+.25*voice)*part;
-    col+=honey*(fire*(.33+.51*front+.27*lilac)+.15*vein*(front+flood));
-    col+=vec3(.227,.49,.94)*(.18+.38*dawn)*pow(1.-u,4.);
-    col+=moon*(.32*starfield(q,8.6)+.22*starfield(q,14.))*(.61+.59*mantle+.69*front);
+    float part=(.66+.44*central)*(.45+.76*ton+.21*thread);
+    col=glass*(.77+.23*edge+.29*mantle)+w*moon;
+    col+=vec3(.078,.246,.263)*central*(mantle+.17);
+    col=mix(col,col.bgr*vec3(.74,.49,1.)+vec3(.246,.056,.597)*part,min(.94,1.38*lilac*part));
+    col*=1.-.48*pow(side,18.);
+    col+=vec3(.25,.088,.528)*lilac*(thread+.39*vein)+.1*moon*bell(edge*17.);
+    col+=vec3(.023,.745,.787)*(front*.68+flood*.64+dawn*.28)*part;
+    col+=moon*(.21*front+.054*thread+.25*voice)*part;
+    col+=honey*((pin+border*.54)*(.45+.7*front+.46*lilac)+.24*vein*(front+flood));
+    col+=vec3(.177,.45,.93)*(.18+.38*dawn)*pow(1.-u,4.);
+    col+=moon*(.37*starfield(q,8.6)+.24*starfield(q,14.))*(.65+.54*mantle+.69*front);
   }else if(id<4.5){
     float sun=h.r+.78*uTouch.y*bell((u-uDrive.z)*4.)
              +uRise.y*lightTrail(uFront.x-u,.71);
     col=vec3(.54,.371,.162)*(.76+.36*grain)+vec3(1.,.85,.48)*(.16*cut+.47*spec);
-    col+=(vec3(1.52,.898,.299)*sun+vec3(.23,.13,.046)*uRise.y)*v+honey*(.12+.22*uVoice.x);
+    col+=(vec3(2.1,1.343,.383)*sun+vec3(.23,.13,.046)*uRise.y)*v+honey*(.12+.22*uVoice.x);
   }else if(id<5.5){
     float arc=.78*h.g+.69*uTouch.z*(.085+bell((u-uDrive.w)*5.))
         +uRise.z*lightTrail(uFront.y-u+.031*cos(a*8.),.27);
@@ -186,7 +213,7 @@ void main(){
     col*=v*(.93+.19*key+.19*uVoice.w);
     if(v<.65)col+=vec3(.012,.083,.113)*cut+moon*.22*rim;
     else col+=vec3(.023,.093,.151)*(.71+.26*cut);
-    col+=vec3(.243,.867,1.25)*arc*(.62+.36*v)+moon*.28*spec+ice*.075*uRise.z*smoothstep(.6,.99,u);
+    col+=vec3(.358,1.37,1.51)*arc*(.62+.36*v)+moon*.28*spec+ice*.075*uRise.z*smoothstep(.6,.99,u);
   }else if(id<6.5){
     col=mix(vec3(.34,.16,.055),vec3(.94,.719,.39),.65*cut+.48*key+.17*grain);
     float link=uRise.w*passing(uFront.z-u+.045*(v-.56)-.044*sin(3.*a));
@@ -272,6 +299,25 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);
 }`;
 export const poolF=lib+water+`
+// A ray refracted to the floor crosses a moving patch of focussed
+// sunlight. Blend neighbouring cells in screen space at grazing angles.
+vec2 causticNet(vec2 p,float t,float footprint){
+  vec2 cell=floor(p),rel=fract(p);
+  float near1=4.,near2=4.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec2 k=vec2(float(i),float(j));
+    vec2 id=cell+k;
+    vec2 phases=vec2(hash(id),hash(id+127.67))*TAU;
+    vec2 site=k+.5+.264*sin(phases+vec2(.47,-.39)*t)-rel;
+    float ds=dot(site,site);
+    near2=min(near2,max(near1,ds));
+    near1=min(near1,ds);
+  }
+  float d=sqrt(near2)-sqrt(near1);
+  float aa=.045+footprint*.87;
+  float beam=bell(d/aa)*.051/aa;
+  return vec2(beam,.55*beam+.45*bell(d/(aa+.13)));
+}
 uniform mat4 uMirror; uniform sampler2D uReflection;
 varying vec3 vP; varying vec2 slope;
 void main(){
@@ -281,39 +327,72 @@ void main(){
   vec4 ripple=waterWaveD(p,t,vec2(-.62,.31),.37,.0031,1.36,px)+waterWaveD(p,t,vec2(.21,.93),.18,.0012,1.36,px);
   ripple+=waterWaveD(p,t*.82,vec2(.97,-.64),.132,.00071,1.36,px)
         +waterWaveD(p,t*.69,vec2(-.41,-.92),.091,.00036,1.36,px);
+  // Two sets of capillary ripples cross the longer crests. The shortest
+  // wavelengths are filtered as soon as a pixel covers them.
+  vec2 flow=p+.035*vec2(sin(4.16*p.y+t),cos(5.23*p.x-t*.82));
+  ripple+=waterWaveD(flow,t*.82,vec2(.71,.43),.073,.000296,1.36,px)
+         +waterWaveD(flow,t*.65,vec2(.5,-.95),.043,.00013,1.36,px);
   float swell=history(1.,sat(d/8.)).a;
-  vec2 G=slope*.86+.71*ripple.yz+.055*(vec2(noise2(p*7.+t*.46),noise2(p*6.9-.43*t))-.5);
-  G+=p/max(d,.01)*(.029+.048*swell)*sin(9.*d-t*3.14);
+  vec2 G=slope*.74+.567*ripple.yz+.039*(vec2(noise2(p*7.+t*.46),noise2(p*6.9-.43*t))-.5);
+  vec2 radial=p/max(d,.01);
+  float echo=history(0.,sat((d-2.1)*.177)).a;
+  float restoring=.042*echo*sin(17.1*d-t*5.23)*bell((d-4.27)*1.16);
+  G+=radial*((.017+.041*swell)*sin(9.*d-t*3.14)+restoring);
   vec3 N=normalize(vec3(-G.x,1.,-G.y));
   vec3 V=normalize(cameraPosition-vP);
   float F=fresnelDielectric(dot(N,V),1.,1.333);
   vec3 T=refract(-V,N,1./1.333);
   float path=1.36/max(.14,-T.y);
   vec2 bed=p+T.xz*path;
-  vec3 trans=beerTransmittance(vec3(1.84,.59,.36),path);
-  float vein=strata(bed*1.52+vec2(.028,-.032)*t);
-  float ridge=strata(bed*2.32+vec2(-.075,.047)*t+.34*vein);
-  float lines=bell((vein-.516)*42.)+.37*bell((ridge-.523)*51.);
-  float curv=.52+.48*sin(2.66*ridge+vein*14.+G.x*.61);
-  vec3 col=mix(vec3(.015,.046,.087),vec3(.039,.26,.28),vein*vein*1.7);
-  col+=ice*lines*(.62+.31*curv+.36*uVoice.x+.62*uRise.x);
-  col=sqrt(col*col*trans+vec3(.001,.022,.034)*(1.-trans));
+  vec3 trans=beerTransmittance(vec3(1.72,.57,.393),path);
+  float vein=strata(bed*1.31+vec2(.028,-.032)*t);
+  float ridge=strata(bed*2.71+vec2(-.075,.047)*t+.34*vein);
+  float curv=sat(.39+.48*sin(3.45*ridge+vein*12.+G.x*.71)+.14*ripple.w);
+  vec2 bend=vec2(noise2(bed*2.4+.23*t),noise2(bed*2.16-.16*t))-.5;
+  vec2 floorRay=bed*.94+.16*sin(bed.yx*5.2+vec2(-.62,.52)*t)+.39*bend;
+  vec2 lens=causticNet(floorRay*1.29,t,px*1.62);
+  vec2 lace=causticNet((floorRay+.062*bend)*2.32+6.,t*1.13,px*3.13);
+  float feed=.46+.52*curv+.61*echo+.37*swell;
+  float lines=(lens.x+.41*lace.x+.34*lace.y*lens.y)*feed;
+  vec3 col=mix(vec3(.008,.039,.069),vec3(.013,.231,.281),vein*vein*1.7);
+  col+=vec3(.016,.26,.278)*lens.y*feed;
+  col+=vec3(.17,.72,.749)*lines*(.67+.38*uVoice.x+.68*uRise.x);
+  col+=vec3(.13,.106,.037)*lace.x*lens.x;
+  col=sqrt(col*col*trans+vec3(.001,.008,.017)*(1.-trans));
   vec4 mp=uMirror*vec4(vP,1.);
   vec2 uv=.5+.5*mp.xy/mp.w;
   // A broad reflection with a fine bent edge. Footprint-filtered
   // short waves break bright streaks without pixel-wide flicker.
-  uv+=G*vec2(.073,.103);
+  uv+=G*vec2(.071,.108);
   vec3 refl=texture2D(uReflection,clamp(uv,.002,.998)).rgb;
   vec2 spread=.65/vec2(textureSize(uReflection,0));
   vec3 penumbra=.5*(texture2D(uReflection,uv+spread).rgb+texture2D(uReflection,uv-spread).rgb);
   refl=mix(refl,penumbra,.35);
   float hot=smoothstep(.31,.87,max(refl.r,refl.b));
-  col=sqrt(mix(col*col,refl*refl,min(.94,.189+.87*F+.29*hot)));
+  col=sqrt(mix(col*col,refl*refl,min(.94,.253+.87*F+.355*hot)));
   col+=refl*.24*hot;
   vec3 R=reflect(-V,N);
   vec3 spec=normalize(vec3(-p.x,6.12,-p.y));
   float glint=pow(sat(dot(spec,R)),82.);
   col+=moon*glint*(.58+.47*uCrown.y);
+  // Reflected lanterns lengthen toward the eye. Use the real lamp slots
+  // rather than a panorama so the amber glints stay put on camera moves.
+  vec2 up=R.xz/max(.07,R.y);
+  vec2 hit=p+up*.865;
+  float lamp=atan(hit.x,-hit.y)*18./TAU;
+  float sector=floor(lamp);
+  float glow=0.;
+  if(R.y>.05&&cos((sector+.5)*TAU/18.)>=-.94 && mod(sector,3.)>=.5){
+    float rim=length(hit)-8.96;
+    float place=length(hit)*(fract(lamp)-.5)*TAU/18.;
+    glow=(bell(rim*1.59)+.43*bell(rim*.63))*(bell(place*5.4)+.235*bell(place*2.1));
+  }
+  col+=vec3(1.,.658,.282)*glow*(.66+.73*uRise.y);
+  float edgeLight=bell((length(p+up*5.36)-6.29)*4.);
+  float gilding=pow(sat(.5+.5*cos(12.*atan(R.x,-R.z))),3.);
+  col+=mix(honey,ice,uCrown.y)*edgeLight*(.053+.22*gilding)*smoothstep(.2,.6,R.y);
+  float wink=sat(dot(R,spec));
+  col+=moon*pow(wink,580.)*(.94+.87*uRise.w)+vec3(.097,.25,.25)*curv*pow(sat(F),.6);
   float inlay=pow(sat(.5-.5*cos(a*12.+G.y*.91)),8.);
   float alley=pow(sat(.5+.5*cos(a*12.+G.x*.78)),7.);
   float key=uRise.y*lightTrail(uFront.x-(9.02-d)/4.68,.39);
@@ -321,7 +400,10 @@ void main(){
   float ring=d-2.11-5.17*(uFront.w-.28)+.056*ripple.x*24.;
   float outgoing=bell(ring*4.45)+.39*bell((ring+.51)*8.);
   col+=vec3(.05,.72,.945)*uRise.x*(outgoing+.34*bell(ring*1.15))*(.84+.51*lines);
-  col+=vec3(.055,.58,1.)*returning*(alley+.47*lines+.09);
+  float ribbon=pow(sat(.5+.5*cos(a*12.+G.x+G.y)),26.);
+  col+=vec3(.018,.399,1.26)*returning*(.61*alley+1.44*ribbon+.46*lines+.14);
+  col+=vec3(.56,1.23,1.75)*ribbon*uRise.x*bell(((uFront.w-.41)/.98-(8.86-d)/5.65)*18.);
+  col+=vec3(.09,.33,.45)*lines*echo*bell((d-3.)*1.2);
   col+=vec3(.91,.48,.116)*key*(.78*inlay+.37*curv+.09)*smoothstep(2.78,4.56,d);
   col+=ice*(lines+.34)*bell((d-3.88)*1.07)*uRise.z*.34;
   float contact=distance(vec2(0.),p);
@@ -333,7 +415,7 @@ void main(){
   float gold=history(sin(a)<0.?1.:2.,sat((9.-d)/5.6)).r;
   col+=vec3(.19,.96,1.)*((root*.227+edge*.106)*(1.24*front+1.38*uTouch.x)+.44*jet*(.44+uVoice.w));
   col+=ice*.19*bell((d-4.83)*5.)*swell+honey*gold*.25*bell((d-4.3)*4.);
-  col*=.82+.187*uRise.x+.086*uRise.y+.091*uRise.z+.087*uCrown.y;
+  col*=.835+.214*uRise.x+.073*uRise.y-.05*uRise.z-.043*uCrown.y;
   col+=vec3(.082,.142,.194)*bell(p.x*.98)*(.36+.6*vein);
   // Low contact shadows tie the gold walks and foot to the pool.
   float angle=abs(fract(a*12./TAU)-.5)*TAU/12.;
@@ -341,6 +423,10 @@ void main(){
   float broad=.61+.22*bell((d-5.02)*1.26);
   float margin=length(rel)-broad;
   col*=mix(.55,1.,smoothstep(-.05,.255,margin+G.y*.14));
+  float lap=margin+.61*G.y+.024*sin(d*22.+a*37.-t*2.8);
+  float littoral=bell((lap-.044)*21.)+.41*bell((lap-.126)*36.);
+  col+=ice*(.067+.44*lines+.21*curv+.32*echo)*littoral;
+  col+=honey*bell((margin-.153)*5.12)*(.053+.17*curv+.19*uRise.y);
   gl_FragColor=vec4(soft(air(col,vP)),1.);
 }`;
 
@@ -403,7 +489,10 @@ void main(){
   vec2 grad=vec2(relief(uv+d)-relief(uv-d),relief(uv+d.yx)-relief(uv-d.yx))*33.;
   vec4 wave=waterWaveD(vLocal.xz,lt*.47,vec2(.82,-.64),.54,.0025,.17,.003)
       +waterWaveD(vLocal.xz,lt*.51,vec2(.31,.94),.22,.00085,.17,.003);
-  vec3 N=normalize(vec3(-grad.x-wave.y,1.,-grad.y-wave.z));
+  float lensPixel=max(.001,length(fwidth(vLocal.xz)));
+  vec4 film=waterWaveD(vLocal.xz,lt*.58,vec2(-.47,-.89),.086,.00037,.17,lensPixel)
+          +waterWaveD(vLocal.xz,lt*.62,vec2(.88,.24),.053,.00019,.17,lensPixel);
+  vec3 N=normalize(vec3(-grad.x-wave.y,1.,-grad.y-wave.z)+vec3(-film.y,0.,-film.z)*(.39+.57*uDrive.x));
   vec3 R=reflect(-V,N);
   float F=fresnelDielectric(dot(N,V),1.,1.333);
   float path=.143/max(.1,-refract(-V,N,1./1.333).y);
@@ -444,6 +533,10 @@ void main(){
   vec3 env=galaxy(R)+vec3(.13,.29,.34)*sat(R.y);
   float window=bell((R.y-.86)*6.)*bell((R.x-.19)*3.25);
   env+=vec3(.84,.9,.98)*window*(.06+1.34*smoothstep(.51,.56,strata(R.xz*11.)));
+  vec2 canopy=vLocal.xz+R.xz*1.89/max(.08,R.y);
+  float glazing=bell((length(canopy)-2.02)*.68)*smoothstep(.17,.53,R.y);
+  float cellLight=cos(atan(canopy.x,-canopy.y)*12.+.46*sin(length(canopy)*3.));
+  env+=mix(vec3(.039,.32,.31),honey,pow(sat(cellLight),32.))*glazing*(.72+.32*uRise.w);
   float flash=pow(sat(dot(R,normalize(vec3(-.31,.49,-.83)))),112.);
   col=sqrt(mix(col*col*trans,env*env,min(.67,F*.73+.045+.067*uMusic.x)));
   col+=vec3(1.,.84,.61)*flash*(.29+.6*glint)+moon*.115*window;
@@ -480,7 +573,10 @@ void main(){
   float falloff=exp(-5.2*r);
   vec3 b=c.rgb*falloff;
   if(style<.5)b=b*.51+mix(c.rgb,vec3(1.),.49)*exp(-47.*r);
-  if(style>2.5){
+  if(style>3.5){
+    float shaft=exp(-abs(p.x)*21.-abs(p.y)*2.39);
+    b=c.rgb*(shaft+exp(-25.*r)*.54)+vec3(.965,.841,.99)*exp(-97.*r);
+  }else if(style>2.5){
     float star=exp(-abs(p.x)*56.-abs(p.y)*4.)+exp(-abs(p.y)*56.-abs(p.x)*4.);
     b=c.rgb*(exp(-27.*r)+.16*falloff)+vec3(.91,.94,1.)*(.65*star+exp(-188.*r));
   }else if(style>1.5)b*=.36;

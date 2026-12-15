@@ -59,7 +59,7 @@ body{background:#030b13}
 .hall:before,.hall:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
 .hall:before{background:linear-gradient(180deg,#02091288 0%,transparent 18%,transparent 60%,#030f195c 76%,#030b13 97%),radial-gradient(ellipse 70% 80% at 51% 36%,transparent 43%,#01112238 70%,#010a15d4)}
 .hall:after{background:radial-gradient(ellipse 40% 33% at 8% 25%,#020a17c9,transparent)}
-header,.brand,nav,button,.listen,.dock,.source-group,.transport,.selection>div,.timeline,.studies,.samples,.buttons,.drawer-heading,.notes-top,.place,.focus-toolbar,.guidance,#guide{display:flex;align-items:center}
+header,.brand,nav,button,.dock,.source-group,.transport,.selection>div,.timeline,.studies,.samples,.buttons,.drawer-heading,.notes-top,.place,.focus-toolbar,.guidance,#guide{display:flex;align-items:center}
 header{justify-content:space-between;position:absolute;left:var(--gutter);right:var(--gutter);top:clamp(18px,3.3svh,44px);z-index:4}
 .brand{gap:11px;font-weight:600;font-size:18px;letter-spacing:-.045em;text-shadow:0 1px 10px #001323}
 .brand svg{width:37px;height:37px;color:var(--gold);stroke:none}
@@ -75,12 +75,6 @@ button:hover{color:#ffe0a1}
 h1,h2{font-family:var(--display);font-weight:400;line-height:1;margin:0}
 h1{font-size:clamp(66px,min(6.6vw,11svh),144px);letter-spacing:-.045em;margin:13px 0 24px;color:#fff9ef}
 h1 em{color:#f7dcac}
-.listen{gap:21px;pointer-events:auto}
-.hero-play{padding:0 22px 0 18px;height:46px;border-radius:30px;background:linear-gradient(135deg,#fff1cf,#eac896);border:1px solid #ffedae99;color:#20201c;font-weight:600;box-shadow:0 4px 30px #2c1d1540,inset 0 1px #fff8;font-size:15px}
-.hero-play:hover{color:#100c03;background:#fff1d3;box-shadow:0 0 30px #e9bc6c40}
-.hero-play svg{width:17px;height:17px}
-#cue{font-size:14px;font-weight:500;color:#eeece4;border-bottom:1px solid #dfbc766d;padding:4px 0;text-shadow:0 1px 5px #000}
-#cue:hover{color:var(--gold)}
 .vessel{position:absolute;top:63.5%;left:50%;width:min(55vw,75svh);aspect-ratio:1.41;transform:translate(-50%,-50%);pointer-events:none}
 #surface,#surface canvas{position:absolute;width:100%;height:100%;inset:0}
 #surface{height:130%;top:-15%;outline-offset:-30px;pointer-events:auto}
@@ -162,7 +156,6 @@ header{top:18px}.brand{font-size:16px;gap:7px}.brand svg{width:31px;height:31px}
 .invitation{left:0;right:0;top:12.5%;text-align:center;display:flex;flex-direction:column}
 .place{justify-content:center;font-size:10px;gap:8px}
 h1{font-size:clamp(50px,13.5vw,78px);margin:8px 0 16px;line-height:1}
-.listen{justify-content:center}.hero-play{height:41px;font-size:14px}
 .vessel{top:56%;width:min(108vw,72svh)}.guidance{bottom:calc(var(--dock) + 1.6svh);gap:8px;flex-direction:column;font-size:14px;text-align:center}
 .guidance:has(#repeat:not([hidden])) #guide{font-size:13px}
 #repeat{padding:6px 10px}
@@ -176,7 +169,7 @@ h1{font-size:clamp(50px,13.5vw,78px);margin:8px 0 16px;line-height:1}
 @media(max-width:380px){.hall{--gutter:14px}.swatch{width:33px;height:33px}.timeline #duration{display:none}.buttons{gap:8px}.samples{gap:3px}.voice-row small{display:none}}
 @media(max-height:650px) and (min-width:661px), (orientation:landscape) and (min-width:520px) and (max-height:480px){
 .hall{--dock:66px;min-height:460px}.invitation{top:15%}h1{font-size:clamp(46px,9.6svh,74px);margin:5px 0 13px}.vessel{top:59%;width:79svh}.guidance{bottom:var(--dock);font-size:14px}
-header{top:10px}.place{font-size:10px}.hero-play{height:39px}.studies{padding:0 9px}#strike span{display:none}.round,#dock-play{width:35px;height:35px}
+header{top:10px}.place{font-size:10px}.studies{padding:0 9px}#strike span{display:none}.round,#dock-play{width:35px;height:35px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -215,7 +208,6 @@ nav .tour svg{color:#ffdaa1;width:22px;height:22px}
   .vessel{top:54%;width:min(73svh,55vw)}.guidance{min-height:34px;font-size:13px}
   #repeat{padding:4px 12px;font-size:13px}
   .invitation{top:16%}h1{font-size:clamp(38px,10.8svh,46px);margin:3px 0 10px}
-  .hero-play{height:36px;padding:0 13px;font-size:13px}.listen{gap:15px}#cue{font-size:13px}
   #views{bottom:12px}.tour-hint{bottom:calc(100% + 5px)}
   .swatch{width:35px;height:35px}#open-parts{min-height:36px}
 }
@@ -224,7 +216,6 @@ nav .tour svg{color:#ffdaa1;width:22px;height:22px}
   .transport{gap:7px}.selection select{width:116px;font-size:14px}.dock{gap:10px}
   .buttons{gap:12px}#open-parts{height:37px;width:37px;padding:0}
   .vessel{left:54%}.invitation .place{font-size:8px;letter-spacing:.13em;gap:5px}
-  .listen{align-items:flex-start;flex-direction:column;gap:4px}
   #views{gap:6px}#views button{padding:0 11px;font-size:14px}
 }
 @media(max-width:780px){
@@ -268,3 +259,20 @@ body.in-room .guidance{bottom:calc(var(--dock) + 1.4svh)}
   .still-court:not(.exploring) .court{height:min(86svh,185vw);width:min(185.76svh,399.6vw);top:calc(56% - min(53.32svh,114.7vw))}
   .still-court:not(.exploring):not(.focus-mode) .vessel{top:56%;left:50%;width:min(116vw,56svh)}
 }
+
+/* A small, self-contained window while the water and stone load. */
+#arrival{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:19px;color:#f4d9a5;background:radial-gradient(ellipse 52% 67% at 50% 47%,#0c343d 0%,#061827 44%,#020914 100%);transition:opacity .57s ease-out;font:500 14px/1.45 var(--sans);text-transform:uppercase;letter-spacing:.19em;text-align:center}
+#arrival svg{width:110px;height:110px;overflow:visible;stroke:none;filter:drop-shadow(0 0 15px #74dccc66)}
+#arrival use{animation:awaken 2.8s ease-in-out infinite alternate}
+#arrival .orbit{transform-origin:0 0;animation:tide-turn 6s linear infinite;filter:drop-shadow(0 0 4px #ffde7f)}
+#arrival a{color:#caf5ef;letter-spacing:normal;text-transform:none}
+#arrival.gone{opacity:0;pointer-events:none}
+@keyframes awaken{from{opacity:.36}to{opacity:1}}
+@keyframes tide-turn{to{transform:rotate(360deg)}}
+#beats{display:flex;gap:8px;align-items:center;margin-left:4px}
+#beats i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #d8ba84;border-radius:2px;background:#051728;transition:box-shadow .24s,background-color .24s,transform .24s}
+#beats i.lit{background:#fff4c7;box-shadow:0 0 7px #ffbf45,0 0 13px #ce7b2f;transform:rotate(45deg) scale(1.22)}
+#beats.quick i{border-color:#98e6ee}
+#beats.quick i.lit{background:#e0fffc;box-shadow:0 0 6px #45ffec,0 0 13px #2d8fdf}
+#guide{font-weight:500;text-shadow:0 1px 5px #000,0 1px 10px #02111f}
+@media (prefers-reduced-motion:reduce){#arrival,#beats i{transition:none}#arrival .orbit,#arrival use{animation:none}}
