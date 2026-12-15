@@ -40,7 +40,7 @@ export async function openRitual(mount,field,voices,canvas,context,invalidate,on
   function view(n){
     if(n===current)return;
     current=n;start=pose.slice();at=performance.now();
-    until=at+(still.matches?0:1120);
+    until=at+(still.matches?0:n===5||start[0]>5?1750:1120);
     dx=dy=pan=tilt=0;
     invalidate();
   }
@@ -67,8 +67,15 @@ export async function openRitual(mount,field,voices,canvas,context,invalidate,on
       if(now<until){
         const v=clamp((now-at)/(until-at)),f=v*v*(3-2*v);
         pose=target.map((p,i)=>mix(start[i],p,f));
+        // Travel around the silks on the circular walk to the chambers.
+        // A straight chord from the playing seat would cut through them.
+        if(current===5||start[0]>5){
+          const a=Math.atan2(start[0],start[2]),b=Math.atan2(target[0],target[2]);
+          const d=mix(Math.hypot(start[0],start[2]),Math.hypot(target[0],target[2]),f);
+          pose[0]=d*Math.sin(mix(a,b,f));pose[2]=d*Math.cos(mix(a,b,f));
+        }
         // Clear the bowl and its inhabitants on the way to the inner steps.
-        pose[1]+=(current===0||start[2]>6.7?1.11:.23)*Math.sin(v*Math.PI)
+        pose[1]+=(current===5||start[0]>5?.18:current===0||start[2]>6.7?1.11:.23)*Math.sin(v*Math.PI)
       }else{
         pose=target;
         const k=still.matches?1:1-Math.exp(-dt*12);

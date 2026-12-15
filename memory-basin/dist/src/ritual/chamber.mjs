@@ -4,6 +4,8 @@ import {vesselFoot} from './joinery.mjs';
 import {procession} from './procession.mjs';
 import {constellation} from './constellation.mjs';
 import * as light from './light.mjs';
+import {choirPose} from './choir.mjs';
+import {medusae} from './medusae.mjs';
 import {buildVessel} from '../scene.mjs';
 // The pendant, bowl, stone foot and outgoing ripples share a vertical axis.
 export const landing=0, span=2.48;
@@ -17,7 +19,8 @@ export function seat(index,aspect){
     [0,2.04,7.93+fit*1.4,0,.067,73+fit*8+portrait],
     [-2.29,.63,5.64+fit*1.4,-.39,.218,74+fit*8],
     [.32,1.79,3.76,.085,1.023,88+fit*8],
-    [0,.982+2.448*magnification,(3.36+fit*2.42)*magnification,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait]
+    [0,.982+2.448*magnification,(3.36+fit*2.42)*magnification,0,-.681+fit*.247,32+fit*22+Math.max(0,1.57-aspect)*5+portrait],
+    [7.26,1.91,2.24,-1.054-.22*fit,.115,65+fit*13+portrait]
   ][index];
 }
 export function positionCamera(cam,[x,y,z,yaw,pitch,fov],aspect){
@@ -44,6 +47,7 @@ export function chamber(field,voices,maps,small=false){
   const proj=new T.Matrix4();
   const pool=add('Tide pool',poolMesh,shader('pool',{uMirror:{value:proj},uReflection:{value:reflection.texture}}));
   const lights=constellation(room,shared,tide);world.add(lights.sky);
+  const school=medusae(small);world.add(school.veil,school.mesh);
   const rig=buildVessel(field,voices,maps,new T.Texture());
   const basin=rig.world;basin.position.set(0,.982,landing);basin.scale.setScalar(span);world.add(basin);
   const shell=basin.children[0];
@@ -85,7 +89,10 @@ export function chamber(field,voices,maps,small=false){
     material.uniforms.uEye.value.copy(camera.position).sub(basin.position).multiplyScalar(1/span);
     material.uniforms.uPower.value=state.reply?tide.power:0;
     rig.update(state);
-    lights.paint(time,state.reply,q);
+    const choir=state.plate?null:choirPose(tide,time,q);
+    school.veil.visible=school.mesh.visible=!!choir;
+    if(choir)school.update(choir);
+    lights.paint(time,state.reply,q,choir);
     world.updateMatrixWorld(true);
   }
   function render(renderer){

@@ -70,6 +70,20 @@ for index,frame in enumerate(json.load(open(directory/'scene.json'))):
     ctx.copy_framebuffer(flat,fb)
     img=Image.frombytes('RGB',(w,h),flat.read()).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     img.save(directory/f'{index:04}.png')
+    # Reuse the opaque geometry as a stencil for the software windows.
+    # Projected jellyfish pass behind each column, string and moulding.
+    if '--windows' in sys.argv:
+        fb.use();fb.clear(1,1,1,1)
+        for d in objects:
+            if d['blend'] or d['name']=='Beyond the arcade':continue
+            frag='void main(){gl_FragColor=vec4(0.);}'
+            if d['name']=='Sun vault and playable glass':
+                frag='varying vec3 vP;void main(){if(length(vP.xz)>11.22)discard;gl_FragColor=vec4(0.);}'
+            draw(dict(d,frag=frag),mirror)
+        ctx.copy_framebuffer(flat,fb)
+        stencil=Image.frombytes('RGB',(w,h),flat.read()).getchannel('R').transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        mask=Image.new('LA',(w,h),0)
+        mask.putalpha(stencil);mask.save(directory/'windows.png')
     if index and index%7==0:
         for k,b in buffers.items():b.release()
         for k,b in images.items():b.release()

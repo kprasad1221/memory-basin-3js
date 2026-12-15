@@ -37,7 +37,7 @@ export class Resonance {
     const n=this.count++,t=this.time;
     const lane=hand ? (side<-.32?0:side<0?1:side<.32?2:3) : [1,2,0,3][n%4];
     if(!this.carrier && (hand||strength>.42)){
-      this.carrier={t,id:n,lane,strength:hand?.79+.21*unit(strength):unit(strength)};
+      this.carrier={t,id:n,lane,beat,strength:hand?.79+.21*unit(strength):unit(strength)};
     }
     const delay=beat*1.25;
     this.events.push({id:n,lane,t,strength:unit(strength),hand,

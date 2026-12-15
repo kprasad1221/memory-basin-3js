@@ -1,6 +1,7 @@
 """Prepare a source checkout. Only the published fonts, inlays, and Three.js
 are inputs. No recordings, API keys, reference movies or image services.
 """
+import shutil
 import hashlib,json,os,subprocess,sys,tempfile,urllib.request
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -64,12 +65,14 @@ def main():
     song(Path('dist/assets/moon-pool.wav'))
     # The browser renders the 3D scene directly. Generate high-resolution
     # compatibility views here for computers without WebGL2.
-    for i in range(4):
+    for i in (0,1,2,3,5):
         dst=Path(f'dist/assets/court-{i}.webp')
-        if dst.is_file() and '--refresh' not in sys.argv:continue
+        mask=Path(f'dist/assets/windows-{i}.png')
+        if dst.is_file() and mask.is_file() and '--refresh' not in sys.argv:continue
         with tempfile.TemporaryDirectory() as work:
-            subprocess.run(['node','tools/frame.mjs',work,str(i),'0','2268','1050','room' if i==0 else 'idle'],check=True)
-            subprocess.run([sys.executable,'tools/render.py',work],check=True)
+            subprocess.run(['node','tools/frame.mjs',work,str(i),'0','2268','1050','plate'],check=True)
+            subprocess.run([sys.executable,'tools/render.py',work,'--windows'],check=True)
+            shutil.copyfile(Path(work)/'windows.png',mask)
             Image.open(Path(work)/'0000.png').save(dst,quality=93)
             print('Prepared',dst)
 if __name__=='__main__':main()

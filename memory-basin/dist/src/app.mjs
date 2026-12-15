@@ -157,7 +157,7 @@ function contactFrame(dt) {
 function frame(now) {
   const elapsed=lastFrame?Math.max(0,(now-lastFrame)*.001):1/60;
   lastFrame=now;
-  const dt=Math.min(.10,elapsed);
+  const dt=Math.min(.5,elapsed);
   advanceContact();
   const wasActive=field.running||ink.running||threads.running||tide.running;
   if(isPlaying()&&!player.seeking&&!drag){
@@ -183,7 +183,7 @@ function frame(now) {
   const steps=clock.update(dt,seconds=>{
     signal=audio.sample(seconds,Math.max(0,clock.carry-seconds));
     advance(seconds,signal,echo);
-  });
+  },skipped=>{tide.time+=skipped});
   const dirty=force||(steps>0&&(field.running||ink.running||threads.running||tide.running||wasActive));
   updateVoices(now,signal);
   // The hidden basin keeps simulating for a seamless return and audible loops.
@@ -413,7 +413,8 @@ mount.addEventListener('blur',()=>{if(drag?.id==='keyboard')stopHand();});
 document.addEventListener('keydown',e=>{
   if(!views.hidden && !e.altKey && !e.ctrlKey && !e.metaKey){
     if(e.key==='Escape'){view(0);return;}
-    if(['1','2','3'].includes(e.key)){view(+e.key);stations[+e.key-1].focus();return;}
+    const station=stations[Number(e.key)-1];
+    if(station){view(+station.dataset.stop);station.focus({preventScroll:true});return;}
   }
   if(e.key==='Escape' && !notes.open && !panel.hidden){openParts.click();return;}
   if(e.key==='Escape' && document.body.classList.contains('focus-mode')){focusMode(false);return;}

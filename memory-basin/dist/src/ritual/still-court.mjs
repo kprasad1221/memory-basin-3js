@@ -1,4 +1,4 @@
-// Compatibility path only. The wall and pool are four renders of the same
+// Compatibility path only. The wall and pool are five renders of the same
 // Three.js geometry. Project the performance onto the matching camera, leaving
 // the CPU vessel, pressure and suspended glass highlights live.
 import * as T from '../../vendor/three.module.js';
@@ -6,6 +6,7 @@ import {cutCourt,radial,tau} from './cut-stone.mjs';
 import {seat,positionCamera} from './chamber.mjs';
 import {procession,wash,passing} from './procession.mjs';
 import {plateAspect} from './projection.mjs';
+import {windows} from './window.mjs';
 import {gaze} from './perform.mjs';
 
 export function createStillCourt(image,canvas,tide){
@@ -59,7 +60,10 @@ export function createStillCourt(image,canvas,tide){
       const pt=project(p);
       if(pt)stars.push({pt,u,lane,lag:.062*Math.sin(sector*1.61)});
     }
-    return {sampled,stars}
+    const mask=new Image();
+    mask.onload=()=>{last=-Infinity};
+    mask.src='./assets/windows-'+i+'.png';
+    return {sampled,stars,mask}
   }
   function pan(){
     parent.style.setProperty('--panX',dx+'px');parent.style.setProperty('--panY',dy+'px');
@@ -83,13 +87,17 @@ export function createStillCourt(image,canvas,tide){
     cameras[i]??=preset(i);positionCamera(lens,seat(i,plateAspect),plateAspect);
     last=-100;canvas.dataset.mode='rendered';
   }
+  const drawWindows=windows(ctx,lens,project,dot,{iris,pearl,sun,moon,azure});
   return {view,render(now,on,force){
-    if(!force&&now-last<22)return;last=now;
+    const quiet=!tide.running;
+    if(!force&&now-last<(quiet?reduced.matches?Infinity:62:27))return;
+    last=now;
     ctx.clearRect(0,0,W,H);
     const r=tide.resonance,b=tide.bloom,q=procession(r);
-    if(!r.running&&!b.active&&!tide.running)return;
     const power=on?tide.power:0,t=reduced.matches?0:tide.time;
     ctx.globalCompositeOperation='screen';
+    if(current!==3)drawWindows(tide,q,reduced.matches?0:now*.001,power,cameras[current].mask);
+    if(quiet){ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return}
     for(const {pt,u,lane,lag} of cameras[current].stars){
       const light=q.violet*passing((q.t-1.25)*.817-1+u-lag)+q.roof*passing(q.arrival[2]-u+lag);
       dot(pt,q.violet>q.dawn?iris:moon,.86,.24*light);

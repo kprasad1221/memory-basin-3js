@@ -4,7 +4,7 @@ A playable study from New Atlantis by Pixel Rhythms Labs. The basin rests at the
 
 ## Play locally
 
-This checkout contains source. The short setup step verifies public dependencies against SHA-256 hashes, synthesizes the 24-second Moon Pool study locally, and renders four compatibility views from the same scene. It requires Node 20 or newer, Python 3.11 or newer, and an OpenGL 3.3 context. Linux uses EGL. No credentials or paid services are involved.
+This checkout contains source. The short setup step verifies public dependencies against SHA-256 hashes, synthesizes the 24-second Moon Pool study locally, and renders five compatibility views from the same scene. It requires Node 20 or newer, Python 3.11 or newer, and an OpenGL 3.3 context. Linux uses EGL. No credentials or paid services are involved.
 
 From the root of the fork, using an environment of your choice, run
 
@@ -19,8 +19,16 @@ Open [localhost:8000](http://localhost:8000). If the display supports WebGL2 the
 
 - Press **Play Moon Pool**. Listen through the drum break at 12 seconds. The keys continue. **Open music** picks an audio file on your device. Playback, analysis and echoes stay in your browser.
 - Press **N** in silence. Hold the water for about eight seconds to raise the Bell Vault and its school. Sweep left to darken the recording, right to reopen it and away from you to send it into delay. Release to hear the returns. **Loop gesture** repeats the hand movement over new music.
-- **Explore court** moves from the basin to the inner pool. Use **1**, **2**, **3** for Court, Waterline and Vault. Drag to turn your head. **Esc** returns to the instrument. The focus icon brings the camera close to the glass.
+- **Explore court** moves from the basin to the inner pool. Use **1**, **2**, **3** and **4** for Court, Waterline, Vault and Chambers. Drag to turn your head. **Esc** returns to the instrument. The focus icon brings the camera close to the glass.
 - **Visual voices** isolates the pressure, contour and reflection contributions. **Particles** removes the moving flecks while the hardware keeps catching the light. The local version estimates parts from a stereo mix. A mixed track cannot isolate the original stems.
+
+## The choir of tides
+
+Strike one side of the bowl in silence. Listen for the glass. One moon jelly rises above the water, the nearest chamber catches the light and a softer flash crosses the room. Open **Chambers** to see the bells contract before their trailing arms swing through the turn. Violet beads fall from the underside of each arch as the blue and lavender bells warm to peach.
+
+Each of the eighteen openings holds three swimmers at different depths. They drift quietly at rest. [choir.mjs](dist/src/ritual/choir.mjs) takes the side and tempo of the first strong note or hand strike and delays each successive chamber by 0.37 beats. Small notes can send their own echoes while the longer phrase finishes. Holding the basin brings up the rest of the school.
+
+[medusae.mjs](dist/src/ritual/medusae.mjs) builds the scalloped bells, canals, pleated arms and trailing filaments as a shared mesh. Both the direct and reflected passes use the same poses. The [compatibility view](dist/src/ritual/window.mjs) projects those poses through masks rendered from the stone and silk. Run `node --test tests/*.test.mjs` after preparing the assets to check the geometry, camera framing, timing and reset behavior.
 
 ## At the waterline
 
@@ -30,7 +38,7 @@ The twelve walks end in round stone heads. Each silk fan lands in a narrow chann
 
 To see how highlights are controlled, follow one blue strand to its brass collar. The brightest channel sets a common exposure for the material. Overlapping particles blend with the light already at the pixel, leaving less room for each subsequent contribution. [The tests](tests/ritual.test.mjs) check both illumination layers, the gap between the projected petals and silk, and alignment with the software view.
 
-If you prepared an earlier version, run `python tools/prepare.py --refresh` once to rebuild the four wide views with the new camera.
+If you prepared an earlier version, run `python tools/prepare.py --refresh` once to rebuild the five wide views and their occlusion masks with the new camera.
 
 ## What runs where
 
@@ -53,7 +61,7 @@ The studio edition uses a separate recording and per-stem analysis. This public 
 
 ## From a strike to the stars
 
-The bowl and the pendant now share the court’s central axis. Press **N** in silence. The first impact should be legible on the water before you see any response from the ceiling. Repeat with music, then try Waterline and Vault. If you already ran setup for the earlier study, run `python tools/prepare.py --refresh` once to rebuild the four rendered views.
+The bowl and the pendant now share the court’s central axis. Press **N** in silence. The first impact should be legible on the water before you see any response from the ceiling. Repeat with music, then try Waterline and Vault. If you already ran setup for the earlier study, run `python tools/prepare.py --refresh` once to rebuild the five rendered views.
 
 | Elapsed time | What to follow |
 | --- | --- |

@@ -33,10 +33,10 @@ const vec3 honey=vec3(1.,.64,.253),ice=vec3(.25,.92,1.),moon=vec3(.66,.85,1.);
 vec3 soft(vec3 c){
   // Roll off the dominant channel, then use the same exposure for all
   // three channels. A hot blue string can still be blue at its crest.
-  c=max(c,vec3(0.));
+  c=max(c,vec3(0.))*1.062;
   float peak=max(max(c.r,c.g),c.b);
-  float x=max(peak-.622,0.);
-  float y=min(peak,.622)+.357*x/(.357+x);
+  float x=max(peak-.652,0.);
+  float y=min(peak,.652)+.329*x/(.329+x);
   vec3 hue=c*y/max(peak,.0001);
   vec3 single=min(c,vec3(.622))+.357*max(c-.622,0.)/(.357+max(c-.622,0.));
   return mix(hue,single,.28);
@@ -200,6 +200,32 @@ void main(){
     col=mix(vec3(1.58,.84,.25),vec3(2.56,2.04,1.27),.29+.71*mantle)+moon*.13*uVoice.z;
     if(r<.87) col=mix(vec3(.77,.336,.084),vec3(2.82,2.37,1.61),1.-smoothstep(.16,.71,r));
   }
+  // The light spills down the fluting, pools at the feet and refracts
+  // back up the piers before the coral-coloured answer in the windows.
+  if(r>8.80 && p.y<4.86){
+    float local=abs(fract(a*18./TAU)-.5);
+    float shaft=bell(local*7.)*bell((r-10.58)*1.17);
+    float foot=length(vec2(local*3.66,r-10.68));
+    float t=uFront.w,amp=uCrown.z;
+    float lag=.109*cos(lamp*TAU/9.);
+    float descent=(t-.46-lag)*.78-(4.08-p.y)*.285;
+    float up=(t-1.37-lag)*.83-(p.y-.51)*.272;
+    float low=bell((t-1.94)*1.88);
+    float ring=bell((foot-.68-.91*(t-1.58))*8.);
+    float capital=smoothstep(2.38,3.75,p.y)*(1.-smoothstep(4.13,4.96,p.y));
+    float arch=capital*bell((r-10.69)*2.4);
+    float vein=.19+.52*cut+.36*rim+.41*spec+.17*key;
+    float drip=shaft*lightTrail(descent,.54)*(1.-smoothstep(1.45,2.36,t));
+    float returning=shaft*lightTrail(up,.44)*(1.-smoothstep(2.44,3.52,t));
+    col+=amp*honey*(1.21*drip+.47*arch*bell((t-.94)*1.81))*vein;
+    col+=amp*vec3(.112,1.,.804)*(1.04*returning*vein+low*(.37*shaft+.86*ring*bell((p.y-.48)*6.1)));
+    col+=vec3(.46,.167,.998)*arch*vein*(.38*uCrown.x+.12*uVoice.w);
+  }
+  if(r>11.12){
+    float f=smoothstep(11.12,13.23,r);
+    col=mix(col,vec3(.012,.034,.097),.76*f);
+    col+=vec3(.128,.057,.283)*(.21+.59*uCrown.x)*f;
+  }
   float dist=length(cameraPosition-p);
   col=mix(col,vec3(.052,.125,.196),.43*smoothstep(8.,27.,dist));
   col*=.81+.19*smoothstep(-7.,6.,p.x);
@@ -217,6 +243,16 @@ void main(){
     col+=ice*(.034+.14*uRise.x)*bell((p.y-.082)*8.);
   }
   col+=vec3(.063,.107,.149)*bell(length(p.xz)*.41)*(.43+.37*sky);
+  if(r>11.52){
+    // The last step and the back of the vault dissolve into the same
+    // night water visible beyond them, including at a grazing angle.
+    vec3 ray=normalize(p-cameraPosition);
+    vec3 horizon=air(galaxy(ray),cameraPosition+69.*ray);
+    vec3 shelf=air(col,p);
+    float blend=smoothstep(11.52,13.92,r);
+    gl_FragColor=vec4(soft(mix(shelf,horizon,blend)),1.);
+    return;
+  }
   gl_FragColor=vec4(soft(air(col,p)),1.);
 }
 `;

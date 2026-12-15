@@ -109,9 +109,12 @@ export class WaterField {
 
 export class FixedClock {
   constructor() { this.carry = 0; }
-  update(seconds, step) {
+  update(seconds, step, skip) {
     // Across a hidden tab or an overloaded frame, bound work and discard missed deposits.
-    this.carry = Math.min(4 * STEP, this.carry + Math.max(0, seconds));
+    const elapsed=this.carry + Math.max(0,seconds);
+    this.carry=Math.min(4*STEP,elapsed);
+    // Skip pressure iterations, never stretch an in-flight musical phrase.
+    if(elapsed>this.carry)skip?.(elapsed-this.carry);
     let count = 0;
     while (this.carry >= STEP - 1e-9) {
       step(STEP);

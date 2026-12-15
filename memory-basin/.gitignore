@@ -1,6 +1,7 @@
 dist/vendor/three*.js
 dist/assets/*.woff2
 dist/assets/*.webp
+dist/assets/windows-*.png
 dist/assets/*.wav
 dist/assets/*.mp3
 dist/assets/*.bin

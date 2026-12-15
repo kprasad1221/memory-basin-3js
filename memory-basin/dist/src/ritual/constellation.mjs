@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {tau,rand,V,clamp} from './cut-stone.mjs';
 import {dustV,dustF} from './light.mjs';
 import {fountain,passing,procession} from './procession.mjs';
+import {stream} from './choir.mjs';
 import {fade} from '../bloom.mjs';
 const amber=[1,.464,.083],pearl=[1,.79,.37],opal=[.046,.77,1],blue=[.033,.387,1],aqua=[.014,1,.845];
 const fleck=[.034,1,.798],seaGlass=[.024,.82,.714],violet=[.46,.29,1];
@@ -22,7 +23,7 @@ export function follow(path,u,out){
   return out.copy(sites[i]).lerp(sites[i+1],x-i);
 }
 export function constellation(room,shared,tide){
-  const random=rand(121),capacity=22400,geometry=new T.BufferGeometry();
+  const random=rand(121),capacity=29800,geometry=new T.BufferGeometry();
   const xyz=new Float32Array(capacity*3),tint=new Float32Array(capacity*4),shape=new Float32Array(capacity*2);
   for(const [k,a,d] of [['position',xyz,3],['tint',tint,4],['shape',shape,2]])
     geometry.setAttribute(k,new T.BufferAttribute(a,d).setUsage(T.DynamicDrawUsage));
@@ -46,17 +47,17 @@ export function constellation(room,shared,tide){
     if(g<.003||count>=capacity)return;
     const i=3*count,j=4*count;
     xyz[i]=x;xyz[i+1]=y;xyz[i+2]=z;
-    tint[j]=c[0];tint[j+1]=c[1];tint[j+2]=c[2];tint[j+3]=g;
+    tint[j]=c[0];tint[j+1]=c[1];tint[j+2]=c[2];tint[j+3]=g*1.083;
     shape[count*2]=w;shape[count*2+1]=layer;count++;
   }
   const emit=(p,w,c,g,layer=0)=>put(p.x,p.y,p.z,w,c,g,layer);
-  function paint(time,enabled,q=procession(tide.resonance)){
+  function paint(time,enabled,q=procession(tide.resonance),choir){
     count=0;
     const b=tide.bloom,r=tide.resonance,power=enabled?Math.min(2.2,tide.power):0;
     for(const p of room.stars){
-      emit(p,3.3,amber,.263+.17*q.gold,1);emit(p,1.01,pearl,1.21+.17*q.gold);emit(p,.48,[1,.87,.53],1.38)
+      emit(p,3.54,amber,.285+.20*q.gold,1);emit(p,1.01,pearl,1.21+.17*q.gold);emit(p,.48,[1,.87,.53],1.38)
     }
-    put(0,6.08,0,5.5,amber,.18+.078*r.pane.value+.11*q.dawn,1);
+    put(0,6.08,0,5.62,amber,.19+.084*r.pane.value+.11*q.dawn,1);
     put(0,5.972,0,1.89,pearl,.48+.11*b.vault+.19*q.dawn);
     put(0,5.915,0,.89,[1,.81,.5],1.87+.27*q.dawn);
     put(0,5.81,0,3.25,opal,.17*q.dawn,1);
@@ -156,6 +157,7 @@ export function constellation(room,shared,tide){
         put(Math.sin(a)*radius,y,-Math.cos(a)*radius,.031+.083*j,j>.49?pearl:opal,power*glint*(.29+.99*k1));
       }
     }
+    if(choir)stream(choir,q,time,power,put);
     for(const attr of Object.values(geometry.attributes)){attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true;}
     geometry.setDrawRange(0,count)
   }

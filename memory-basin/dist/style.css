@@ -227,6 +227,13 @@ nav .tour svg{color:#ffdaa1;width:22px;height:22px}
   .listen{align-items:flex-start;flex-direction:column;gap:4px}
   #views{gap:6px}#views button{padding:0 11px;font-size:14px}
 }
+@media(max-width:780px){
+  #views button{padding:0 12px}
+}
+@media(max-width:620px){
+  #views{flex-direction:column;gap:8px}
+  #views .stops button{padding:0 clamp(6px,2.52vw,13px);font-size:clamp(12px,3.58vw,14px)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* One camera, one physical location. The controls remain above the scene. */

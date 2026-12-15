@@ -19,7 +19,7 @@ let frame=0;
 const target=+time;
 const t0=Math.max(0,target-(mode==='hold'?6.3:2.8));
 if(mode==='hold'){tide.bloom.press({x:.22,z:0});tide.call(.22,0,1,60/144)}
-if(mode==='room'){env.basin.visible=false}
+if(mode==='room'||(mode==='plate'&&+view===0)){env.basin.visible=false}
 if(mode==='mask'){for(const c of env.world.children)c.visible=c===env.basin;}
 const seen=new Map(),all=[];
 let off=0,fd=fs.openSync(dir+'/data','w');
@@ -75,7 +75,7 @@ for(;frame<+count;frame++){
     if(+view===4){pose[0]+=.18*k;pose[3]+=.047*k;}
     if(+view===0){pose[2]-=.126*k;pose[4]-=.023*k;}
   }
-  env.prepare(pose,t,{dirty:true,reply:true,memory:true,hover:null});
+  env.prepare(pose,t,{dirty:true,plate:mode==='plate'||mode==='room',reply:true,memory:true,hover:null});
   const passes=[];
   for(const cam of [env.mirror,env.camera]){
     const arr=[];
